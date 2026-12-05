@@ -15,7 +15,22 @@ PII = [re.compile(r"\b\d{6}-[1-4]\d{6}\b"),            # 주민등록번호
        re.compile(r"\b\d{17}[\dXx]\b")]                  # 중국 신분증 번호
 WHO = {"율촌", "고객", "법무지원팀", "기관"}
 KINDS = {"최종", "서명본", "공증본", "등기", "기관제출", "발송본", "초안", "제안", "계약"}
-LIMIT = {"timeline": 30, "finals": 25, "todos": 20, "links": 12}
+LIMIT = {"timeline": 30, "finals": 25, "todos": 20, "links": 12, "documents": 60, "versions": 10}
+GROUPS = {"계약·수임", "고객 자료", "정관", "등기 서류", "서명·공증 서류", "기관 제출·결과", "진행 보고·안내", "비용·청구"}
+DSTAT = {"최종 서명본", "결과물", "최종본(미서명)", "진행 중 최신본", "초안"}
+LIBKEYS = {"KR-JSC", "KR-JSC-DOM", "KR-LLC", "KR-LO", "KR-BR", "CN-WFOE", "CN-RO", "CN-JV", "CN-BRANCH"}
+
+def check_docs(name, docs, warn, sample=False):
+    for d in docs:
+        if not sample:
+            if d.get("group") not in GROUPS: warn.append(f"{name}: 서류 group '{d.get('group')}' ({d.get('name')})")
+            if d.get("status") and d["status"] not in DSTAT: warn.append(f"{name}: 서류 status '{d['status']}' ({d.get('name')})")
+            urls = [(d.get("final") or {}).get("url")] + [v.get("url") for v in d.get("versions") or []]
+            d["versions"] = (d.get("versions") or [])[:LIMIT["versions"]]
+        else:
+            urls = [d.get("url")]
+        for u in urls:
+            if u and not str(u).startswith("https://"): warn.append(f"{name}: 서류 링크가 https 가 아님 {u}")
 
 def fail(msg):
     print("오류:", msg); sys.exit(1)
@@ -50,6 +65,9 @@ def main(root):
         s["todos"] = sorted(s.get("todos") or [], key=lambda x: (x.get("done", False), x.get("due") or "9999"))[:LIMIT["todos"]]
         s["finals"] = (s.get("finals") or [])[:LIMIT["finals"]]
         s["links"] = (s.get("links") or [])[:LIMIT["links"]]
+        check_docs(name or cid, s.get("documents") or [], warn)
+        s["documents"] = (s.get("documents") or [])[:LIMIT["documents"]]
+        if s.get("library") and s["library"] not in LIBKEYS: warn.append(f"{name}: library 키 '{s['library']}'")
     missing = [n for i, n in ids.items() if i not in st.get("cases", {}) and
                next(c for c in cs["cases"] if c["id"] == i).get("status") != "done"]
     for n in missing: warn.append(f"진행 중인데 현황이 없는 사건: {n}")
@@ -57,6 +75,24 @@ def main(root):
     st["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     json.dump(st, open(sp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     open(sp, "a", encoding="utf-8").write("\n")
+    lp = os.path.join(root, "library.json")
+    if os.path.exists(lp):
+        lb = json.load(open(lp, encoding="utf-8"))
+        lt = json.dumps(lb, ensure_ascii=False)
+        for p in PII:
+            m = p.search(lt)
+            if m: fail(f"library.json 에 개인 식별 번호로 보이는 글자: {m.group(0)}")
+        for k, t in lb.get("tracks", {}).items():
+            if k not in LIBKEYS: warn.append(f"library: 트랙 키 '{k}'")
+            if not t.get("title"): warn.append(f"library {k}: title 비어 있음")
+            check_docs(f"library {k}", t.get("samples") or [], warn, sample=True)
+            for ph in t.get("phases") or []:
+                for stp in ph.get("steps") or []:
+                    if stp.get("who") and stp["who"] not in WHO | {"은행"}: warn.append(f"library {k}: step who '{stp['who']}'")
+        lb["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        json.dump(lb, open(lp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        open(lp, "a", encoding="utf-8").write("\n")
+        print(f"library.json: 유형 {len(lb.get('tracks', {}))}개")
     print(f"점검 끝: 사건 {len(st.get('cases', {}))}건, 경고 {len(warn)}건")
     for w in warn: print(" -", w)
 
