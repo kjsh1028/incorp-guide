@@ -731,7 +731,7 @@ function renderCases(){
  var list=liveCases().filter(function(cs){return (CF==="done")===(cs.status==="done")})
   .filter(function(cs){return !q||((cs.name||"")+" "+(cs.client||"")).toLowerCase().indexOf(q)>=0});
  $("c-list").innerHTML=list.length?list.map(function(cs){
-  return '<a class="item" href="#case-'+esc(cs.id)+'"><div><b>'+esc(cs.name||"(이름 없음)")+'</b><span class="small">'+esc(trackTitle(cs.track)+(cs.client?" · "+cs.client:""))+'</span></div><span class="pct">'+pctOf(progressOf(cs))+'% ›</span></a>';
+  return '<a class="item" href="#case-'+esc(cs.id)+'"><div><b>'+esc(cs.name||"(이름 없음)")+'</b><span class="small">'+esc(trackTitle(cs.track)+(cs.client?" · "+cs.client:""))+'</span></div><span class="pct">'+(cs.status==="done"?'완료 ›':pctOf(progressOf(cs))+'% ›')+'</span></a>';
  }).join(""):'<p class="note">'+(q?'검색 결과가 없습니다.':CF==="done"?'완료한 사건이 없습니다.':'진행 중인 사건이 없습니다. ＋ 추가로 새 사건을 만드세요.')+'</p>';
 }
 var NEW={dir:null,track:null,sh:null};

@@ -31,7 +31,7 @@
 
 ## 순서
 1. 저장소: 세션에 `kjsh1028/incorp-cases`(push)와 `kjsh1028/incorp-guide` 를 붙이고 shallow clone, 고치기 직전 `git pull origin main`.
-2. 대상: `cases.json` 에서 `status` 가 done 이 아니고 deleted 가 아닌 사건. 리걸트랙(`kjsh1028/Legaltrack` 의 legaltrack-data.json, 공개 raw)에서 areas 에 「법인설립」이 있고 상태가 active·prospect 인데 cases.json 에 없는 매터는 새 사건으로 추가한다(id 는 `Date.now().toString(36)+무작위5자` 방식, `lt` 에 매터 id, `drive` 에 매터의 driveLink, memo 에 "리걸트랙에서 가져옴(날짜)"). 리걸트랙에서 closed·failed 가 된 사건은 status.json stage 에 그 사실을 적고 사용자에게 완료 처리를 묻는다(cases.json 은 바꾸지 않음).
+2. 대상: `cases.json` 에서 `status` 가 done 이 아니고 deleted 가 아닌 사건. 리걸트랙(`kjsh1028/Legaltrack` 의 legaltrack-data.json, 공개 raw)에서 areas 에 「법인설립」이 있고 상태가 active·prospect 인데 cases.json 에 없는 매터는 새 사건으로 추가한다(id 는 `Date.now().toString(36)+무작위5자` 방식, `lt` 에 매터 id, `drive` 에 매터의 driveLink, memo 에 "리걸트랙에서 가져옴(날짜)"). areas 에 「법인설립」이 있고 closed 인데 cases.json 에 없는 매터는 `status:"done"` 으로 추가하고 status.json 에 완료 요약·최종 문서를 한 번 정리한다(선례 자료로 쓰임, 이후 동기화 대상 아님). 리걸트랙에서 closed·failed 가 된 진행 중 사건은 status.json stage 에 그 사실을 적고 사용자에게 완료 처리를 묻는다(cases.json 은 바꾸지 않음).
 3. 사건마다 바뀐 것만 찾는다: `sources.folders` 와 `cases.json` 의 drive 폴더에 대해 `'<폴더id>' in ancestors and modifiedTime > '<synced>'`, `sources.keywords` 로 제목 검색(세션 인계 「[인계]」, 이메일 기록부 포함). 바뀐 것이 없으면 그 사건은 `synced` 만 갱신.
 4. 바뀐 문서 중 인계 메모 → 이메일 기록부 → 진행 기록부 → 최신 차수 서류 순서로 필요한 것만 읽는다(여러 사건이면 하위 에이전트에 사건별로 나눠 맡기고 결과 JSON만 받는다).
 5. 반영:
