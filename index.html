@@ -121,6 +121,11 @@ input[type=number],input[type=text],input[type=search],input[type=password],inpu
 .tag.ok{background:var(--ok-bg);color:var(--ok)}
 .tag.cn{background:transparent;color:var(--cn);border:1px solid var(--cn)}
 .tag.kr{background:transparent;color:var(--kr);border:1px solid var(--kr)}
+.stbox{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px}
+.stbox h3{margin-top:14px}.stbox h3:first-child{margin-top:0}
+.stage{font-weight:700;color:var(--kr);margin-top:4px}
+.tl{list-style:none;padding:0;margin:8px 0 0}.tl li{border-left:3px solid var(--line);padding:2px 0 8px 10px;font-size:.9rem}.tl li b{color:var(--ink2);font-weight:600;margin-right:6px}
+.who{flex:none;font-size:1.1rem;width:28px;text-align:center}
 .doc{border-top:1px solid var(--line);padding:12px 0}
 .doc:first-of-type{border-top:0}
 .kv{display:grid;grid-template-columns:5.2em 1fr;gap:2px 10px;font-size:.9rem;margin-top:6px}
@@ -147,7 +152,8 @@ tfoot td{font-weight:700;border-bottom:0}
   <!-- 홈: 전체 사건 요약과 다음 할 일 -->
   <div class="view on" id="v-home">
     <div class="grid" id="m-grid" style="margin-top:4px"></div>
-    <h3 style="margin-top:22px">다음 할 일</h3>
+    <div id="m-status"></div>
+    <h3 style="margin-top:22px">다음 절차 (✓로 완료 표시)</h3>
     <div id="m-next"></div>
     <div id="m-lt"></div>
   </div>
@@ -181,6 +187,7 @@ tfoot td{font-weight:700;border-bottom:0}
   <div class="view" id="v-case">
     <div class="sub"><a class="back" href="#cases">‹ 사건</a><h2>사건 상세</h2></div>
     <div id="k-head"></div>
+    <div id="k-status"></div>
     <div id="k-drive"></div>
     <div id="k-lt"></div>
     <div id="k-dfiles"></div>
@@ -544,7 +551,7 @@ function renderProc(c,p){
   var cn=(s.side||phase.side)==="CN";
   var who=(s.actor||[]).map(function(a){return P.actors[a]||a}).join(" + ");
   var d=!s.days?"기간 미정":(s.days[0]===s.days[1]?s.days[0]+"일":s.days[0]+"~"+s.days[1]+"일");
-  var dn=cs&&(cs.steps||{})[s.id];
+  var dn=cs&&stepsOf(cs)[s.id];
   h+='<div class="step'+(cn?' cn':'')+(cs?' tk':'')+(dn?' done':'')+'">'+(cs?'<button class="tick" type="button" data-step="'+esc(s.id)+'" aria-pressed="'+!!dn+'" aria-label="완료 표시">✓</button>':'')+'<div><div class="t">'+esc(s.task)+(s.status==="needs_check"?tagChk():'')+'</div><div class="meta">'+esc(s.id)+' / '+esc(who)+' / '+esc(d)+' / 산출물: '+esc(s.output)+'</div>'+(s.deadline?'<div class="meta">기한: '+esc(s.deadline)+'</div>':'')+(s.note?'<div class="meta">'+esc(s.note)+'</div>':'')+(dn?'<div class="meta">완료 '+esc(dn)+'</div>':'')+'</div></div>';
  });
  if(cur)h+='</div>';
@@ -642,7 +649,7 @@ function card(href,k,big,sub,color,attr){return '<'+(href?'a href="'+href+'"':'b
 function cardsHtml(c,p,cs){
  var t=taxes(c), docs=docsOn(c), extra=effectsList(c,"documents_extra"), ag=agenciesOn(p), kr=ag.filter(function(a){return a.side!=="CN"}).length;
  var nChk=rulesOn(c).filter(function(r){return r.status==="needs_check"}).length+checkOthers(c,p).length;
- var st=cs?cs.steps||{}:{}, dd=cs?cs.docs||{}:{};
+ var st=cs?stepsOf(cs):{}, dd=cs?cs.docs||{}:{};
  var nDone=p.on.filter(function(s){return st[s.id]}).length, nGot=docs.filter(function(d){return dd[d.id]}).length;
  return card("#proc","절차",cs?nDone+"/"+p.on.length:p.on.length+"단계",cs?"완료한 단계":"약 "+p.tot[0]+"~"+p.tot[1]+"일","--kr")
   +card("#doc","서류",cs?nGot+"/"+docs.length:(docs.length+extra.length)+"종",cs?"받은 서류":"공증·아포스티유 "+docs.filter(function(d){return d.notarize}).length+"종","--cn")
@@ -682,7 +689,7 @@ function useTrack(id,vals){
 function enterGuide(){if(CUR===null&&V===GUIDE.V)return;CUR=null;useTrack(GUIDE.track,GUIDE.V);GUIDE.V=V;FEE=GUIDE.fees}
 function enterCase(cs,force){
  if(!force&&CUR===cs.id&&V===cs.inputs)return;
- if(CUR!==cs.id){var st0=cs.steps||{};$("r-box").open=!st0["P2-1"];$("g-box").open=false;$("s-box").open=!!st0["P3-2"]&&!st0["P3-4"];$("a-box").open=!!st0["P2-3"]&&!st0["P3-2"];GEN={id:cs.id,files:{}}}
+ if(CUR!==cs.id){var st0=stepsOf(cs);$("r-box").open=!st0["P2-1"];$("g-box").open=false;$("s-box").open=!!st0["P3-2"]&&!st0["P3-4"];$("a-box").open=!!st0["P2-3"]&&!st0["P3-2"];GEN={id:cs.id,files:{}}}
  CUR=cs.id;useTrack(cs.track,cs.inputs);cs.inputs=V;cs.fees=cs.fees||{};FEE=cs.fees;
 }
 function selectTrack(id){
@@ -693,7 +700,7 @@ function selectTrack(id){
 }
 function progressOf(cs){
  var Tt=D.data[cs.track];if(!Tt)return {done:0,total:0,next:[]};
- var p=planOf(Tt,ctxOf(Tt,cs.inputs||{})), st=cs.steps||{};
+ var p=planOf(Tt,ctxOf(Tt,cs.inputs||{})), st=stepsOf(cs);
  var done=p.on.filter(function(s){return st[s.id]}).length;
  var next=p.on.filter(function(s){return !st[s.id]&&(s.prereq||[]).every(function(q){return !p.ids[q]||st[q]})});
  if(!next.length)next=p.on.filter(function(s){return !st[s.id]});
@@ -716,6 +723,7 @@ function renderMain(){
   +card("#guide","가이드","보기","사건 없이 절차·서류 확인","--ink2");
  $("m-next").innerHTML=due.map(function(cs){return '<a class="item" href="#case-'+esc(cs.id)+'" data-openrep="1"><div><b>📊 진행 보고 보낼 차례</b><span class="small">'+esc(cs.name)+' · 제'+((cs.reports||[]).length+1)+'기'+(lastReport(cs)?' · 지난 보고 '+esc(lastReport(cs).date):'')+'</span></div><span class="pct">›</span></a>'}).join("")+(todo.length?todo.map(function(x){return todoHtml(x[0],[x[1]],true)}).join(""):'<p class="note">'+(all.length?'진행 중인 사건의 남은 할 일이 없습니다.':'아직 사건이 없습니다. 아래 ＋ 버튼으로 새 사건을 만드세요.')+'</p>');
  renderLtHome();
+ renderStatusHome();
 }
 function renderCases(){
  var q=($("q").value||"").trim().toLowerCase();
@@ -807,6 +815,59 @@ function renderLtCase(cs){
  var warn=(m.status==="closed"||m.status==="failed"||m.status==="hold")&&cs.status!=="done"?'<p class="warn">리걸트랙에서는 「'+esc(LTSTATUS[m.status]||m.status)+'」 상태입니다. 이 사건도 완료 처리할지 확인해 주세요.</p>':"";
  el.innerHTML='<a class="act" href="'+esc(LT.app)+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:8px">⚖️ 리걸트랙: '+esc(m.code||ltName(m))+' · '+esc(LTSTATUS[m.status]||m.status||"")+'</a>'+warn;
 }
+
+/* ---------- 진행 현황 (비공개 저장소 status.json) ----------
+   status.json 은 Claude가 드라이브(사건 폴더·세션 인계 메모·이메일 기록부)를 읽어 쓴다(동기화 방법: tools/SYNC.md).
+   이 화면은 읽기만 하고 고치지 않는다. 그래서 화면에서 고친 cases.json 과 서로 덮어쓰지 않는다.
+   사건 id 로 잇는다. steps_done(드라이브로 확인한 끝난 단계)은 화면의 ✓ 완료와 합쳐 보여 준다. */
+var ST={cases:{},updated:""};
+function stLocal(){try{var x=JSON.parse(lsGet("status")||"null");if(x&&x.cases)ST=x}catch(e){}}
+function stLoad(){
+ if(!SY.token||!SY.repo)return Promise.resolve();
+ return ghFetch("/contents/status.json").then(function(r){return r.ok?r.json():null}).then(function(j){
+  if(!j)return;var x=JSON.parse(b64d(j.content));ST={cases:x.cases||{},updated:x.updated||""};lsSet("status",JSON.stringify(ST));
+ }).catch(function(){}).then(function(){if(D)safe(render)});
+}
+function stOf(cs){return cs&&ST.cases?ST.cases[cs.id]||null:null}
+function stepsOf(cs){var r={},s=stOf(cs);if(s&&s.steps_done)for(var k in s.steps_done)r[k]=s.steps_done[k];var m=cs.steps||{};for(var k2 in m)r[k2]=m[k2];return r}
+var WHO={"율촌":"⚖️","고객":"🏢","법무지원팀":"🗂","기관":"🏛"};
+function isUrl(u){return /^https:\/\/[^\s"'<>]+$/.test(String(u||""))}
+function md(d){d=String(d||"");return d.length>=10?(+d.slice(5,7))+"/"+(+d.slice(8,10)):d}
+function dueTag(d){if(!d)return "";var t=today();return '<span class="tag '+(d<t?'chk':'kr')+'">'+(d<t?'기한 지남 ':'~')+esc(md(d))+'</span>'}
+function openTodos(s){return ((s&&s.todos)||[]).filter(function(t){return !t.done})}
+function byDue(a,b){var x=a.due||"9999",y=b.due||"9999";return x<y?-1:x>y?1:0}
+function stTodo(t,cs,showCase){
+ var href=showCase?"#case-"+esc(cs.id):(isUrl(t.src)?esc(t.src):""),tgt=!showCase&&href?' target="_blank" rel="noopener"':'';
+ var inner='<b>'+esc(t.text)+dueTag(t.due)+'</b><span class="small">'+esc((showCase?cs.name+" · ":"")+(t.who||""))+(!showCase&&href?' · 근거 문서 ›':'')+'</span>';
+ return '<div class="todo"><span class="who" aria-hidden="true">'+(WHO[t.who]||"•")+'</span>'+(href?'<a href="'+href+'"'+tgt+'>'+inner+'</a>':'<a>'+inner+'</a>')+'</div>';
+}
+function syncNote(s){return '<p class="small" style="margin-top:8px">드라이브 기준 정리'+(s.last_activity?' · 마지막 작업 '+esc(s.last_activity):'')+(s.synced?' · 반영 '+esc(String(s.synced).slice(0,16).replace("T"," ")):'')+'</p>'}
+function renderStatusCase(cs){
+ var el=$("k-status");if(!el)return;var s=stOf(cs);
+ if(!s){el.innerHTML='<p class="hint" style="margin-top:8px">드라이브 진행 현황이 아직 정리되지 않았습니다. Claude에게 「법인설립 프로그램 동기화」라고 하면 채워집니다.</p>';return}
+ var td=openTodos(s).slice().sort(byDue), fin=s.finals||[], tl=(s.timeline||[]).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}), facts=s.facts||{};
+ var fk=Object.keys(facts).filter(function(k){return facts[k]});
+ var h='<div class="stbox"><h3>현재 상황</h3><p class="stage">'+esc(s.stage||"")+'</p>'+(s.summary?'<p style="margin-top:6px;font-size:.93rem">'+esc(s.summary)+'</p>':'')
+  +(fk.length?'<div class="chips">'+fk.map(function(k){return '<span>'+esc(k)+': '+esc(facts[k])+'</span>'}).join("")+'</div>':'')+syncNote(s);
+ h+='<h3>앞으로 할 일 ('+td.length+')</h3>'+(td.length?td.map(function(t){return stTodo(t,cs,false)}).join(""):'<p class="note">정리된 남은 일이 없습니다.</p>');
+ h+='<h3>최종 문서·주요 문서 ('+fin.length+')</h3>'+(fin.length?fin.map(function(f){return isUrl(f.url)?'<a class="item" href="'+esc(f.url)+'" target="_blank" rel="noopener"><div><b>📄 '+esc(f.name)+'</b><span class="small">'+esc([f.kind,f.date].filter(Boolean).join(" · "))+'</span></div><span class="pct">열기 ›</span></a>':''}).join(""):'<p class="note">아직 확정된 문서가 없습니다.</p>');
+ if((s.unverified||[]).length)h+='<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">확인필요 ('+s.unverified.length+')</summary><ul class="plain">'+s.unverified.map(function(u){return '<li>'+esc(u)+'</li>'}).join("")+'</ul></details>';
+ if(tl.length)h+='<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">진행 기록 ('+tl.length+')</summary><ul class="tl">'+tl.map(function(x){return '<li><b>'+esc(x.date)+'</b>'+(isUrl(x.src)?'<a href="'+esc(x.src)+'" target="_blank" rel="noopener">'+esc(x.text)+'</a>':esc(x.text))+'</li>'}).join("")+'</ul></details>';
+ if((s.links||[]).length)h+='<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">관리 문서 (기록부·인계 메모)</summary>'+s.links.map(function(l){return isUrl(l.url)?'<a class="item" href="'+esc(l.url)+'" target="_blank" rel="noopener"><div><b>'+esc(l.name)+'</b></div><span class="pct">열기 ›</span></a>':''}).join("")+'</details>';
+ el.innerHTML=h+'</div>';
+}
+function renderStatusHome(){
+ var el=$("m-status");if(!el)return;
+ var act=liveCases().filter(function(x){return x.status!=="done"&&stOf(x)});
+ if(!act.length){el.innerHTML="";return}
+ var all=[];act.forEach(function(cs){openTodos(stOf(cs)).forEach(function(t){all.push([t,cs])})});
+ all.sort(function(a,b){return byDue(a[0],b[0])});
+ var t=today(),soon=all.filter(function(x){return x[0].due}).slice(0,8),rest=all.length-soon.length;
+ el.innerHTML='<h3 style="margin-top:22px">사건별 현재 상황</h3>'+act.map(function(cs){var s=stOf(cs),n=openTodos(s).length;return '<a class="item" href="#case-'+esc(cs.id)+'"><div><b>'+esc(cs.name)+'</b><span class="small">'+esc(s.stage||"")+'</span></div><span class="pct">할 일 '+n+' ›</span></a>'}).join("")
+  +'<h3 style="margin-top:22px">기한 있는 할 일</h3>'+(soon.length?soon.map(function(x){return stTodo(x[0],x[1],true)}).join(""):'<p class="note">기한이 정해진 할 일이 없습니다.</p>')
+  +(rest>0?'<p class="small" style="margin-top:6px">기한 없는 할 일 '+rest+'건은 사건 화면에 있습니다.</p>':'')
+  +(ST.updated?'<p class="small" style="margin-top:6px">드라이브 진행 현황 반영: '+esc(String(ST.updated).slice(0,16).replace("T"," "))+'</p>':'');
+}
 function shInput(Tt){var r=null;(Tt?Tt.inputs.inputs:[]).forEach(function(i){if(i.key==="shareholder_type")r=i});return r}
 function renderNew(){
  $("n-dir").innerHTML=dirs().map(function(d){return '<button type="button" class="card dir" data-ndir="'+esc(d.id)+'" style="--c:var('+(NEW.dir===d.id?'--kr':'--ink2')+')'+(NEW.dir&&NEW.dir!==d.id?';opacity:.6':'')+'" aria-pressed="'+(NEW.dir===d.id)+'"><span class="k">'+esc(d.label)+'</span><span class="s">'+esc(d.desc)+'</span></button>'}).join("");
@@ -844,6 +905,7 @@ function renderCaseDash(c,p){
  renderReplySaved(cs);
   renderLtCase(cs);
   renderDriveBox(cs);
+  renderStatusCase(cs);
  $("k-done").textContent=cs.status==="done"?"진행 중으로 되돌리기":"사건 완료 처리";
 }
 function renderOut(){
@@ -1162,7 +1224,7 @@ function renderSign(cs,c){
    - 일정 표: outputs.json 의 milestones 로 행마다 완료·진행·예정을 정한다 */
 function lastReport(cs){var r=cs.reports||[];return r.length?r[r.length-1]:null}
 function pAuto(cs,c,p,od){
- var st=cs.steps||{}, lr=lastReport(cs), since=lr?lr.date:"", pr=progressOf(cs), nextIds={};
+ var st=stepsOf(cs), lr=lastReport(cs), since=lr?lr.date:"", pr=progressOf(cs), nextIds={};
  pr.next.forEach(function(s){nextIds[s.id]=1});
  var rs=p.on.filter(function(s){return s.report});
  var done=rs.filter(function(s){return st[s.id]&&String(st[s.id])>since});
@@ -1186,7 +1248,7 @@ function pDraft(cs,c,p,od){
  return cs.pdraft;
 }
 function msStatus(cs,c,p,od){
- var st=cs.steps||{}, nextIds={};progressOf(cs).next.forEach(function(s){nextIds[s.id]=1});
+ var st=stepsOf(cs), nextIds={};progressOf(cs).next.forEach(function(s){nextIds[s.id]=1});
  return od.milestones.map(function(m){
   var on=m.steps.filter(function(id){return p.ids[id]});
   if(!on.length)return null;
@@ -1459,7 +1521,7 @@ function renderMore(){
  $("g-token").placeholder=SY.token?"저장됨 (바꾸려면 새 토큰을 붙여넣기)":"github_pat_로 시작";
 }
 window.addEventListener("online",function(){if(lsGet("dirty"))push()});
-document.addEventListener("visibilitychange",function(){if(!document.hidden&&D)pull()});
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&D){pull();stLoad()}});
 function summary(){
  var c=ctx(), p=plan(c), t=taxes(c), L=[];
  L.push("["+T.inputs.title+" 안내 요약]");
@@ -1675,11 +1737,11 @@ load().then(function(data){
  var first=null;D.tracks.tracks.forEach(function(t){if(!first&&t.ready&&D.data[t.id])first=t.id});
  var k=first&&D.data[first].inputs;
  $("data-msg").textContent=k?"규칙 데이터: "+(k.source||"")+" / 갱신 "+(k.updated||"")+(D.from==="bundle"?" (묶음 파일에서 읽음)":""):"";
- loadLocal();
+ loadLocal();stLocal();
  SY.repo=lsGet("repo")||"";SY.token=lsGet("token")||"";
  GUIDE.track=first||D.tracks.tracks[0].id;
  safe(function(){useTrack(GUIDE.track,null);GUIDE.V=V;FEE=GUIDE.fees;showView()});
- Promise.all([pull(),ltLoad()]).then(function(){LT.ready=true;if(/^#lt-/.test(location.hash))showView()});
+ Promise.all([pull(),ltLoad(),stLoad()]).then(function(){LT.ready=true;if(/^#lt-/.test(location.hash))showView()});
 },function(err){
  $("data-msg").textContent="";
  fail(Error("규칙 데이터를 읽지 못했습니다. "+(err&&err.message?err.message:err)));
