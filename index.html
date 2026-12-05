@@ -848,7 +848,7 @@ function renderStatusCase(cs){
  var td=openTodos(s).slice().sort(byDue), fin=s.finals||[], tl=(s.timeline||[]).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}), facts=s.facts||{};
  var fk=Object.keys(facts).filter(function(k){return facts[k]});
  var h='<div class="stbox"><h3>현재 상황</h3><p class="stage">'+esc(s.stage||"")+'</p>'+(s.summary?'<p style="margin-top:6px;font-size:.93rem">'+esc(s.summary)+'</p>':'')
-  +(fk.length?'<div class="chips">'+fk.map(function(k){return '<span>'+esc(k)+': '+esc(facts[k])+'</span>'}).join("")+'</div>':'')+syncNote(s);
+  +syncNote(s)+(fk.length?'<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">확인된 기본 사항</summary><ul class="plain">'+fk.map(function(k){return '<li><b>'+esc(k)+'</b> '+esc(facts[k])+'</li>'}).join("")+'</ul></details>':'');
  h+='<h3>앞으로 할 일 ('+td.length+')</h3>'+(td.length?td.map(function(t){return stTodo(t,cs,false)}).join(""):'<p class="note">정리된 남은 일이 없습니다.</p>');
  h+='<h3>최종 문서·주요 문서 ('+fin.length+')</h3>'+(fin.length?fin.map(function(f){return isUrl(f.url)?'<a class="item" href="'+esc(f.url)+'" target="_blank" rel="noopener"><div><b>📄 '+esc(f.name)+'</b><span class="small">'+esc([f.kind,f.date].filter(Boolean).join(" · "))+'</span></div><span class="pct">열기 ›</span></a>':''}).join(""):'<p class="note">아직 확정된 문서가 없습니다.</p>');
  if((s.unverified||[]).length)h+='<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">확인필요 ('+s.unverified.length+')</summary><ul class="plain">'+s.unverified.map(function(u){return '<li>'+esc(u)+'</li>'}).join("")+'</ul></details>';
