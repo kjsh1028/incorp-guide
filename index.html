@@ -179,6 +179,15 @@ tfoot td{font-weight:700;border-bottom:0}
 .f1{display:flex;align-items:flex-start;gap:6px;border-bottom:1px solid var(--line)}
 .flist>.f1:last-child,.f1.last{border-bottom:0}
 .f1>details{flex:1;min-width:0}
+.tck{flex:none;width:26px;height:26px;min-height:0;margin:10px 0 0;padding:0;border-radius:50%;border:2px solid var(--ink2);background:transparent;color:var(--ok);font-weight:800;font-size:.85rem;line-height:1;cursor:pointer}
+.tck.on{border-color:var(--ok);background:var(--ok-bg)}
+.f1.going{opacity:.45;transition:opacity .6s}
+.f1.going .ft{text-decoration:line-through}
+.tdn{align-items:center;padding:6px 0}.tdn .tck{margin:0}.tdn .ft{color:var(--ink2);font-weight:500;white-space:normal}
+.tdn .ft small{display:block;margin:2px 0 0}
+.undo{flex:none;min-height:0;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:.82rem;font-weight:700;cursor:pointer}
+.undobar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:var(--sheet);border-radius:12px;padding:10px 12px 10px 16px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.undobar[hidden]{display:none}.undobar .undo{color:var(--sheet);border-color:var(--sheet)}
 .f1 summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;padding:6px 0}
 .f1 summary::-webkit-details-marker{display:none}
 .f1 summary::after{content:"▾";color:var(--ink2);font-size:.75rem;flex:none}
@@ -431,6 +440,7 @@ tfoot td{font-weight:700;border-bottom:0}
 
 </div>
 
+<div class="undobar" id="undo" role="status" hidden></div>
 <nav class="tabbar" aria-label="주 메뉴">
   <a href="#home" data-view="home"><i aria-hidden="true">🏠</i>홈</a>
   <a href="#cases" data-view="cases"><i aria-hidden="true">🗂️</i>사건</a>
@@ -849,6 +859,8 @@ function renderTodo(){
  if(!list.length)h+='<p class="note">'+(td.length?'조건에 맞는 할 일이 없습니다.':'정리된 할 일이 없습니다. Claude에게 「법인설립 프로그램 동기화」라고 하면 채워집니다.')+'</p>';
  var steps=[];liveCases().forEach(function(cs){if(cs.status==="done"||(TF.cs&&cs.id!==TF.cs))return;var pr=progressOf(cs);if(pr.next[0])steps.push(todoHtml(cs,[pr.next[0]],true))});
  if(steps.length&&!TF.band)h+='<details class="grp" style="margin-top:18px"><summary><span>절차 체크 (✓로 완료 표시)</span><span class="small">'+steps.length+'</span></summary><p class="small">규칙 데이터 기준으로 사건마다 다음 절차 한 단계를 보여 줍니다.</p>'+steps.join("")+'</details>';
+ var dl=[];liveCases().forEach(function(cs){if(TF.cs&&cs.id!==TF.cs)return;doneTodos(cs).forEach(function(t){if(!TF.who||t.who===TF.who)dl.push([t,cs,!TF.cs])})});
+ if(!TF.band)h+=doneList(dl);
  if(ST.updated)h+='<p class="small" style="margin-top:12px">드라이브 진행 현황 반영: '+esc(String(ST.updated).slice(0,16).replace("T"," "))+'</p>';
  $("t-body").innerHTML=h;
 }
@@ -1009,17 +1021,24 @@ function isUrl(u){return /^https:\/\/[^\s"'<>]+$/.test(String(u||""))}
 function md(d){d=String(d||"");return d.length>=10?(+d.slice(5,7))+"/"+(+d.slice(8,10)):d}
 function dueTag(d){if(!d)return "";var t=today(),n=dayDiff(d);return '<span class="tag '+(d<t?'chk':n<=7?'warm':'kr')+'">'+(d<t?'지남 ':'~')+esc(md(d))+'</span>'}
 /* 한 줄 목록 부품: title(HTML) 한 줄, 누르면 body 가 펼쳐지고 제목도 다 보인다. o.link 가 있으면 오른쪽 🔗 */
-function fold(title,right,body,o){o=o||{};return '<div class="f1">'+'<details><summary>'+(o.icon?'<span class="fi" aria-hidden="true">'+o.icon+'</span>':'')+(o.dot!=null?'<span class="dot '+o.dot+'"></span>':'')+'<span class="ft'+(o.two?' two':'')+'">'+title+'</span>'+(right?'<span class="fr">'+right+'</span>':'')+'</summary><div class="fb">'+(body||"")+'</div></details>'+(isUrl(o.link)?'<a class="lnk" href="'+esc(o.link)+'" target="_blank" rel="noopener" aria-label="'+(o.lbl||"드라이브에서 열기")+'">🔗</a>':'')+'</div>'}
+function fold(title,right,body,o){o=o||{};return '<div class="f1">'+(o.pre||'')+'<details><summary>'+(o.icon?'<span class="fi" aria-hidden="true">'+o.icon+'</span>':'')+(o.dot!=null?'<span class="dot '+o.dot+'"></span>':'')+'<span class="ft'+(o.two?' two':'')+'">'+title+'</span>'+(right?'<span class="fr">'+right+'</span>':'')+'</summary><div class="fb">'+(body||"")+'</div></details>'+(isUrl(o.link)?'<a class="lnk" href="'+esc(o.link)+'" target="_blank" rel="noopener" aria-label="'+(o.lbl||"드라이브에서 열기")+'">🔗</a>':'')+'</div>'}
 function flist(a){a=(a||[]).filter(Boolean);return a.length?'<div class="flist">'+a.join("")+'</div>':""}
 function strList(arr,fmt){return flist((arr||[]).map(function(x){var t=fmt?fmt(x):{t:x};return fold(esc(t.t)+(t.s?'<small>'+esc(t.s)+'</small>':''),"","",{})}))}
 /* 두 줄 + 더보기 */
 function moreP(t,st){t=String(t||"");if(!t)return "";return t.length>70?'<div class="lm"'+(st?' style="'+st+'"':'')+'><p class="clamp2">'+esc(t)+'</p><button type="button" class="mo" data-more="1">더보기</button></div>':'<p'+(st?' style="'+st+'"':'')+'>'+esc(t)+'</p>'}
 function splitName(n){n=String(n||"");var m=/^(.+?)\s*\(([^()]*)\)\s*$/.exec(n);return m?esc(m[1])+'<small>'+esc(m[2])+'</small>':esc(n)}
-function openTodos(s){return ((s&&s.todos)||[]).filter(function(t){return !t.done})}
+/* 할 일 완료 표시: status.json 은 Claude 만 고치므로, 앱은 사건(cases.json)의 tdone 에 {키:{d:날짜,t:문장}} 으로 적는다.
+   Claude 가 다음 갱신 때 읽어 status.json 의 그 할 일을 done:true 로 바꾼다(tools/SYNC.md). 키 = 문장(공백 정리)의 해시 */
+function tkey(t){var x=String((t&&t.text)||"").replace(/\s+/g," ").trim(),h=5381;for(var i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return "t"+(h>>>0).toString(36)}
+function caseOfSt(s){if(!s||!ST.cases)return null;for(var id in ST.cases)if(ST.cases[id]===s)return findCase(id);return null}
+function tDone(cs,t){return !!(cs&&cs.tdone&&cs.tdone[tkey(t)])}
+function openTodos(s,cs){cs=cs||caseOfSt(s);return ((s&&s.todos)||[]).filter(function(t){return !t.done&&!tDone(cs,t)})}
+function doneTodos(cs){var s=stOf(cs);return ((s&&s.todos)||[]).filter(function(t){return !t.done&&tDone(cs,t)})}
+function doneList(items){if(!items.length)return "";return '<details class="grp tdl" style="margin-top:16px"><summary><span>✓ 완료한 일</span><span class="small">'+items.length+'</span></summary><p class="small">앱에서 완료 표시한 일입니다. Claude가 다음 갱신 때 반영하면 이 목록에서 빠집니다.</p>'+flist(items.map(function(x){var cs=x[1],t=x[0],r=cs.tdone[tkey(t)]||{};return '<div class="f1 tdn"><span class="tck on" aria-hidden="true">✓</span><span class="ft two">'+esc(t.text)+'<small>'+esc((x[2]?shortName(cs.name)+" · ":"")+md(r.d||""))+'</small></span><button type="button" class="undo" data-tundo="'+esc(cs.id+"|"+tkey(t))+'">되돌리기</button></div>'}))+'</details>'}
 function byDue(a,b){var x=a.due||"9999",y=b.due||"9999";return x<y?-1:x>y?1:0}
 function stTodo(t,cs,showCase){
  var body='<p>'+esc((showCase?cs.name+" · ":"")+"담당 "+(t.who||"미정"))+(t.due?" · 기한 "+esc(t.due):"")+'</p>'+(showCase?'<p><a href="#case-'+esc(cs.id)+'/todo" style="color:var(--ink);font-weight:700">사건 화면으로 ›</a></p>':'')+(isUrl(t.src)?'<p class="small">🔗 = 근거 문서 열기</p>':'');
- return fold(esc(t.text),dueTag(t.due),body,{icon:WHO[t.who]||"•",link:t.src,lbl:"근거 문서 열기",two:true});
+ return fold(esc(t.text),dueTag(t.due),body,{pre:'<button type="button" class="tck" data-tdone="'+esc(cs.id+"|"+tkey(t))+'" aria-label="완료 표시"></button>',icon:WHO[t.who]||"•",link:t.src,lbl:"근거 문서 열기",two:true});
 }
 function syncNote(s){return '<p class="small" style="margin-top:8px">드라이브 기준 정리'+(s.last_activity?' · 마지막 작업 '+esc(s.last_activity):'')+(s.synced?' · 반영 '+esc(String(s.synced).slice(0,16).replace("T"," ")):'')+'</p>'}
 /* 사건 화면은 카드(dash) → 구역(todo·log·check·rules·info·make)으로 나눈다. 주소: #case-<id>/<구역> */
@@ -1031,7 +1050,7 @@ function renderStatusCase(cs){
  var td=openTodos(s).slice().sort(byDue), tl=(s.timeline||[]).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}), facts=s.facts||{};
  var fk=Object.keys(facts).filter(function(k){return facts[k]});
  var h="";BANDS.forEach(function(b){var g=td.filter(function(t){return dueBand(t.due)===b[0]});if(!g.length)return;h+='<div class="gh '+b[2]+'"><b>'+b[1]+'</b><span class="small">'+g.length+'</span></div>'+flist(g.map(function(t){return stTodo(t,cs,false)}))});
- $("k-todo").innerHTML=(h||'<p class="note">정리된 남은 일이 없습니다.</p>')+syncNote(s);
+ $("k-todo").innerHTML=(h||'<p class="note">정리된 남은 일이 없습니다.</p>')+doneList(doneTodos(cs).map(function(t){return [t,cs,false]}))+syncNote(s);
  var fin=s.finals||[];
  var g='<div class="stbox"><h3>현재 상황</h3><p class="stage">'+esc(s.stage||"")+'</p>'+moreP(s.summary,"margin-top:6px;font-size:.93rem")+syncNote(s)+'</div>';
  if(fk.length)g+='<div class="gh"><b>확인된 기본 사항</b><span class="small">'+fk.length+'</span></div>'+flist(fk.map(function(k){return fold(esc(k)+'<small>'+esc(facts[k])+'</small>',"","")}));
@@ -1736,6 +1755,9 @@ function lsSet(k,v){try{if(v==null)localStorage.removeItem("incorp:"+k);else loc
 function saveLocal(dirty){lsSet("store",JSON.stringify(STORE));if(dirty)lsSet("dirty","1")}
 function loadLocal(){try{var x=JSON.parse(lsGet("store")||"null");if(x&&x.cases)STORE=x}catch(e){}}
 function setSync(kind,text){var el=$("sync");el.className="sync "+kind;el.textContent=text}
+var UNDO_T=0;
+function showUndo(id,k){var el=$("undo");el.innerHTML='<span>완료 처리했습니다</span><button type="button" class="undo" data-tundo="'+esc(id+"|"+k)+'">되돌리기</button>';el.hidden=false;clearTimeout(UNDO_T);UNDO_T=setTimeout(hideUndo,5000)}
+function hideUndo(){var el=$("undo");if(el)el.hidden=true;clearTimeout(UNDO_T)}
 function syncIdle(){setSync("local","이 기기에만 저장 중입니다. 더보기에서 GitHub를 연결하세요.")}
 function b64e(str){var b=new TextEncoder().encode(str),x="";for(var i=0;i<b.length;i+=8192)x+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(x)}
 function b64d(str){var x=atob(String(str).replace(/\s/g,"")),b=new Uint8Array(x.length);for(var i=0;i<x.length;i++)b[i]=x.charCodeAt(i);return new TextDecoder().decode(b)}
@@ -1859,6 +1881,11 @@ document.addEventListener("click",function(e){
  if(e.target.closest("[data-openrep]"))setTimeout(function(){$("g-box").open=true;$("g-box").scrollIntoView()},50);
  var b=e.target.closest("button");if(!b||!D)return;
  var cs=curCase();
+ if(b.dataset.tdone){var pq=b.dataset.tdone.split("|"),kc=findCase(pq[0]);if(!kc||b.classList.contains("on"))return;
+  var tt=((stOf(kc)||{}).todos||[]).filter(function(t){return tkey(t)===pq[1]})[0];if(!tt)return;
+  b.classList.add("on");b.textContent="✓";var row=b.closest(".f1");if(row)row.classList.add("going");
+  setTimeout(function(){kc.tdone=kc.tdone||{};kc.tdone[pq[1]]={d:today(),t:tt.text};touch(kc);safe(render);showUndo(kc.id,pq[1])},650);return}
+ if(b.dataset.tundo){var pu=b.dataset.tundo.split("|"),ku=findCase(pu[0]);if(ku&&ku.tdone&&ku.tdone[pu[1]]){delete ku.tdone[pu[1]];touch(ku);safe(render)}hideUndo();return}
  if(b.dataset.where){var ts=tracksAt(b.dataset.where);if(ts.length)selectTrack(ts[0].id)}
  else if(b.dataset.track)selectTrack(b.dataset.track);
  else if(b.dataset.in){V[b.dataset.in]=JSON.parse(b.dataset.v);changed();render()}

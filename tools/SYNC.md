@@ -60,6 +60,7 @@
    - timeline 에 새 일을 붙인다(지우지 않음).
    - finals 는 같은 문서의 이전 차수를 새 차수로 바꾼다. 구버전 폴더의 파일은 넣지 않는다.
    - todos: 끝난 일은 `done:true`, 새 일 추가. 기한은 문서에 있을 때만.
+   - **앱 완료 표시 먼저 반영**: 사용자가 앱에서 할 일 왼쪽 ○ 를 누르면 앱이 `cases.json` 사건의 `tdone` 에 `{키:{d:날짜,t:문장}}` 을 적는다(status.json 은 고치지 않음). `python3 tools/status_check.py` 가 「앱에서 완료 표시한 할 일」로 알려 주면, 그 할 일을 `done:true` 로 바꾸고 timeline 에 「(앱 완료 표시) 문장」을 날짜와 함께 붙인다. 할 일 문장을 고치거나 새로 쓰기 전에 이 반영을 먼저 한다(키가 문장 해시라 문장이 바뀌면 완료 표시가 풀린다). `tdone` 은 지우지 않는다.
    - steps_done: 문서로 끝났음이 확인된 단계만.
    - 링크는 드라이브 검색 결과의 viewUrl 만 쓴다(지어내지 않음).
 6. 점검: `python incorp-guide/tools/status_check.py incorp-cases` → 경고를 고친다. 개인 식별 번호(여권·주민번호·주소)는 넣지 않는다.

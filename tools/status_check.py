@@ -32,6 +32,33 @@ def check_docs(name, docs, warn, sample=False):
         for u in urls:
             if u and not str(u).startswith("https://"): warn.append(f"{name}: 서류 링크가 https 가 아님 {u}")
 
+def tkey(text):
+    """앱(index.html)의 tkey 와 같은 계산: 공백 정리한 할 일 문장의 djb2 해시(UTF-16 단위) → "t"+36진수"""
+    x = re.sub(r"\s+", " ", str(text or "")).strip()
+    h = 5381
+    b = x.encode("utf-16-le")
+    for i in range(0, len(b), 2):
+        h = ((h << 5) + h + int.from_bytes(b[i:i+2], "little")) & 0xFFFFFFFF
+    n, out = h, ""
+    while True:
+        n, r = divmod(n, 36); out = "0123456789abcdefghijklmnopqrstuvwxyz"[r] + out
+        if not n: break
+    return "t" + out
+
+def app_done(st, cs):
+    """앱에서 완료 표시(cases.json tdone)했지만 status.json 에 아직 done:true 가 아닌 할 일"""
+    out = []
+    for c in cs.get("cases", []):
+        td = c.get("tdone") or {}
+        if not td or c.get("deleted"): continue
+        todos = (st.get("cases", {}).get(c["id"]) or {}).get("todos") or []
+        keys = {tkey(t.get("text")): t for t in todos}
+        for k, v in td.items():
+            t = keys.get(k)
+            if t is None: out.append(f"{c.get('name')}: 앱 완료 표시 {v.get('d')} 「{v.get('t')}」 — status.json 에 같은 문장의 할 일이 없음(문장을 고쳤으면 그 할 일을 done:true 로)")
+            elif not t.get("done"): out.append(f"{c.get('name')}: 앱 완료 표시 {v.get('d')} 「{t.get('text')}」 → done:true 로 반영하세요")
+    return out
+
 def fail(msg):
     print("오류:", msg); sys.exit(1)
 
@@ -98,6 +125,10 @@ def main(root):
         print(f"library.json: 유형 {len(lb.get('tracks', {}))}개")
     print(f"점검 끝: 사건 {len(st.get('cases', {}))}건, 경고 {len(warn)}건")
     for w in warn: print(" -", w)
+    ad = app_done(st, cs)
+    if ad:
+        print(f"앱에서 완료 표시한 할 일 {len(ad)}건(반영 필요):")
+        for w in ad: print(" -", w)
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else "../incorp-cases")
