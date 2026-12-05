@@ -858,12 +858,12 @@ function renderStatusCase(cs){
 }
 function renderStatusHome(){
  var el=$("m-status");if(!el)return;
- var act=liveCases().filter(function(x){return x.status!=="done"&&stOf(x)});
+ var act=liveCases().filter(function(x){var s=stOf(x);return s&&(x.status!=="done"||openTodos(s).length)});
  if(!act.length){el.innerHTML="";return}
  var all=[];act.forEach(function(cs){openTodos(stOf(cs)).forEach(function(t){all.push([t,cs])})});
  all.sort(function(a,b){return byDue(a[0],b[0])});
  var t=today(),soon=all.filter(function(x){return x[0].due}).slice(0,8),rest=all.length-soon.length;
- el.innerHTML='<h3 style="margin-top:22px">사건별 현재 상황</h3>'+act.map(function(cs){var s=stOf(cs),n=openTodos(s).length;return '<a class="item" href="#case-'+esc(cs.id)+'"><div><b>'+esc(cs.name)+'</b><span class="small">'+esc(s.stage||"")+'</span></div><span class="pct">할 일 '+n+' ›</span></a>'}).join("")
+ el.innerHTML='<h3 style="margin-top:22px">사건별 현재 상황</h3>'+act.map(function(cs){var s=stOf(cs),n=openTodos(s).length;return '<a class="item" href="#case-'+esc(cs.id)+'"><div><b>'+esc(cs.name)+'</b><span class="small">'+esc(cs.status==="done"?"✅ 완료 · 남은 정리":(s.stage||""))+'</span></div><span class="pct">할 일 '+n+' ›</span></a>'}).join("")
   +'<h3 style="margin-top:22px">기한 있는 할 일</h3>'+(soon.length?soon.map(function(x){return stTodo(x[0],x[1],true)}).join(""):'<p class="note">기한이 정해진 할 일이 없습니다.</p>')
   +(rest>0?'<p class="small" style="margin-top:6px">기한 없는 할 일 '+rest+'건은 사건 화면에 있습니다.</p>':'')
   +(ST.updated?'<p class="small" style="margin-top:6px">드라이브 진행 현황 반영: '+esc(String(ST.updated).slice(0,16).replace("T"," "))+'</p>':'');
