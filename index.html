@@ -149,6 +149,7 @@ tfoot td{font-weight:700;border-bottom:0}
     <div class="grid" id="m-grid" style="margin-top:4px"></div>
     <h3 style="margin-top:22px">다음 할 일</h3>
     <div id="m-next"></div>
+    <div id="m-lt"></div>
   </div>
 
   <!-- 사건 목록 -->
@@ -181,6 +182,8 @@ tfoot td{font-weight:700;border-bottom:0}
     <div class="sub"><a class="back" href="#cases">‹ 사건</a><h2>사건 상세</h2></div>
     <div id="k-head"></div>
     <div id="k-drive"></div>
+    <div id="k-lt"></div>
+    <div id="k-dfiles"></div>
     <details id="r-box" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">📨 자료요청서 만들기</summary>
       <section style="margin-top:6px">
         <div id="r-fit"></div>
@@ -256,6 +259,13 @@ tfoot td{font-weight:700;border-bottom:0}
 
   <!-- 더보기: GitHub 연결, 규칙 데이터 정보 -->
   <div class="view" id="v-more">
+    <section>
+      <h2>드라이브 연결 (사건 폴더 만들기·파일 보기)</h2>
+      <p class="hint">구글 Apps Script에 tools/incorp-drive.gs 를 배포하고 showAppLink 로 받은 주소를 붙여넣습니다. 주소는 이 기기에만 보관됩니다. 기기마다 한 번씩 넣어 주세요.</p>
+      <div class="q"><label for="d-url">드라이브 연결 주소</label><input id="d-url" type="password" placeholder="https://script.google.com/macros/s/.../exec?key=..." autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" style="max-width:none"></div>
+      <div class="row"><button class="act" id="d-save" type="button">저장</button><button class="act ghost" id="d-clear" type="button">지우기</button></div>
+      <div id="d-msg"></div>
+    </section>
     <section>
       <h2>GitHub 연결 (사건 자료 저장)</h2>
       <p class="hint">사건 자료는 비공개 저장소의 cases.json 파일 하나에 저장됩니다. 토큰은 이 기기의 브라우저에만 보관되고 GitHub 말고 다른 곳으로 보내지 않습니다.</p>
@@ -705,6 +715,7 @@ function renderMain(){
   +card("#new","새 사건","＋","설립 유형 고르고 시작","--kr")
   +card("#guide","가이드","보기","사건 없이 절차·서류 확인","--ink2");
  $("m-next").innerHTML=due.map(function(cs){return '<a class="item" href="#case-'+esc(cs.id)+'" data-openrep="1"><div><b>📊 진행 보고 보낼 차례</b><span class="small">'+esc(cs.name)+' · 제'+((cs.reports||[]).length+1)+'기'+(lastReport(cs)?' · 지난 보고 '+esc(lastReport(cs).date):'')+'</span></div><span class="pct">›</span></a>'}).join("")+(todo.length?todo.map(function(x){return todoHtml(x[0],[x[1]],true)}).join(""):'<p class="note">'+(all.length?'진행 중인 사건의 남은 할 일이 없습니다.':'아직 사건이 없습니다. 아래 ＋ 버튼으로 새 사건을 만드세요.')+'</p>');
+ renderLtHome();
 }
 function renderCases(){
  var q=($("q").value||"").trim().toLowerCase();
@@ -716,6 +727,86 @@ function renderCases(){
  }).join(""):'<p class="note">'+(q?'검색 결과가 없습니다.':CF==="done"?'완료한 사건이 없습니다.':'진행 중인 사건이 없습니다. ＋ 추가로 새 사건을 만드세요.')+'</p>';
 }
 var NEW={dir:null,track:null,sh:null};
+
+/* ---------- 드라이브 연결 (tools/incorp-drive.gs 웹 앱) ----------
+   사건 폴더 만들기와 폴더 안 파일 보기만 한다. 파일을 지우거나 옮기지 않는다.
+   파일 이름에 _서류ID_ (예: 2026-10-12_A1_주주위임장_공증본.pdf)가 있으면 "받음 표시" 후보로 보여 준다. */
+var DRV={files:{}};
+function drvUrl(){return lsGet("drv")||""}
+function drvCall(params){
+ var u=drvUrl();if(!u)return Promise.reject(Error("더보기에서 드라이브 연결 주소를 먼저 넣어 주세요."));
+ var q=Object.keys(params).map(function(k){return k+"="+encodeURIComponent(params[k])}).join("&");
+ return fetch(u+(u.indexOf("?")>=0?"&":"?")+q,{cache:"no-store"}).then(function(r){if(!r.ok)throw Error("드라이브 응답 오류 ("+r.status+")");return r.json()})
+  .then(function(j){if(j.error)throw Error(j.error);return j});
+}
+function caseFolderName(cs){var d=today().slice(0,7);return safeName(d+"_"+(cs.name||"사건")+(cs.client?"("+cs.client+")":""))}
+function docIdsOf(cs){var Tt=D.data[cs.track],r={};((Tt&&Tt.documents&&Tt.documents.documents)||[]).forEach(function(d){r[d.id]=d.name});return r}
+function renderDriveBox(cs){
+ var el=$("k-dfiles");if(!el)return;
+ if(!drvUrl()){el.innerHTML="";return}
+ var st=DRV.files[cs.id], h="";
+ if(!driveUrl(cs.drive))h='<button class="act ghost" type="button" id="d-make" style="margin-top:8px">📁 드라이브 사건 폴더 만들기</button><p class="hint">「06_사건」 아래에 「'+esc(caseFolderName(cs))+'」 폴더를 표준 하위 폴더와 함께 만들고 링크를 넣습니다.</p>';
+ else if(!folderId(cs.drive))h="";
+ else h='<button class="act ghost" type="button" id="d-list" style="margin-top:8px">📂 폴더 안 파일 보기</button>';
+ if(st&&st.busy)h+='<p class="note">드라이브에서 읽는 중…</p>';
+ if(st&&st.err)h+='<p class="warn">'+esc(st.err)+'</p>';
+ if(st&&st.data){
+  var ids=docIdsOf(cs), cand={}, byW={};
+  st.data.files.forEach(function(f){(byW[f.where||"(사건 폴더 바로 아래)"]=byW[f.where||"(사건 폴더 바로 아래)"]||[]).push(f);var m=/(?:^|_)([A-D]\d)(?:_|$)/.exec(f.name);if(m&&ids[m[1]]&&!(cs.docs||{})[m[1]])cand[m[1]]=1});
+  var ck=Object.keys(cand).sort();
+  if(ck.length)h+='<p class="warn">폴더에 있는데 아직 「받음」으로 표시하지 않은 서류: '+ck.map(function(k){return esc(k+" "+ids[k])}).join(", ")+' <button class="act" type="button" id="d-mark" data-ids="'+esc(ck.join(","))+'">모두 받음 표시</button></p>';
+  var ws=Object.keys(byW).sort();
+  h+=ws.length?ws.map(function(w){return '<h4 style="margin:12px 0 4px">'+esc(w)+' ('+byW[w].length+')</h4>'+byW[w].map(function(f){return '<a class="item" href="'+esc(f.url)+'" target="_blank" rel="noopener"><div><b style="font-weight:500">'+esc(f.name)+'</b><span class="small">'+esc(f.updated)+'</span></div><span class="pct">›</span></a>'}).join("")}).join(""):'<p class="note">폴더에 아직 파일이 없습니다.</p>';
+ }
+ el.innerHTML=h;
+}
+
+/* ---------- 리걸트랙 연결 ----------
+   리걸트랙 데이터(공개 저장소)를 토큰 없이 읽기만 한다. 리걸트랙 파일은 고치지 않는다.
+   사건과 매터는 cs.lt(매터 id)로 잇고, 없으면 드라이브 폴더 주소가 같은 매터를 찾는다.
+   리걸트랙 매터 화면의 "법인 설립 가이드에서 진행 보기"는 #lt-<매터id> 로 들어온다. */
+var LT={matters:null,url:"https://raw.githubusercontent.com/kjsh1028/Legaltrack/main/legaltrack-data.json",app:"https://kjsh1028.github.io/Legaltrack/"};
+var LTSTATUS={prospect:"수임준비",active:"진행 중",closed:"클로징",failed:"수임 실패",hold:"보류"};
+function folderId(u){var m=/folders\/([\w-]+)/.exec(String(u||""))||/[?&]id=([\w-]+)/.exec(String(u||""));return m?m[1]:""}
+function ltLoad(){
+ return fetch(LT.url,{cache:"no-cache"}).then(function(r){if(!r.ok)throw Error(r.status);return r.json()})
+  .then(function(j){LT.matters=(j.matters||[]).filter(function(m){return !m.deleted});safe(render)}).catch(function(){LT.matters=null});
+}
+function ltFind(id){var r=null;(LT.matters||[]).forEach(function(m){if(m.id===id)r=m});return r}
+function ltOf(cs){
+ if(!LT.matters)return null;
+ if(cs.lt)return ltFind(cs.lt);
+ var f=folderId(cs.drive),r=null;
+ if(f)LT.matters.forEach(function(m){if(folderId(m.driveLink)===f)r=m});
+ return r;
+}
+function ltIncorp(){return (LT.matters||[]).filter(function(m){return (m.areas||[]).indexOf("법인설립")>=0&&(m.status==="active"||m.status==="prospect")})}
+function ltUnlinked(){
+ var used={};liveCases().forEach(function(cs){var m=ltOf(cs);if(m)used[m.id]=1});
+ return ltIncorp().filter(function(m){return !used[m.id]});
+}
+function caseByLt(id){var r=null;liveCases().forEach(function(cs){var m=ltOf(cs);if(m&&m.id===id)r=cs});return r}
+function ltName(m){return m.name||m.code||"(이름 없음)"}
+function ltImport(m){
+ NEW={dir:null,track:null,sh:null,lt:m.id};
+ $("n-name").value=ltName(m);$("n-client").value=m.client||"";$("n-drive").value=m.driveLink||"";
+ location.hash="#new";
+}
+function renderLtHome(){
+ var el=$("m-lt");if(!el)return;
+ var un=ltUnlinked();
+ el.innerHTML=un.length?'<h3 style="margin-top:22px">리걸트랙에만 있는 설립 사건</h3><p class="hint">아래를 누르면 사건명·고객·드라이브 링크를 채운 채 새 사건 만들기로 갑니다.</p>'
+  +un.map(function(m){return '<button type="button" class="item" data-ltimp="'+esc(m.id)+'" style="width:100%;text-align:left"><div><b>⚖️ '+esc(ltName(m))+'</b><span class="small">'+esc((m.code||"")+" · "+(LTSTATUS[m.status]||m.status||""))+'</span></div><span class="pct">가져오기 ›</span></button>'}).join(""):"";
+}
+function renderLtCase(cs){
+ var el=$("k-lt");if(!el)return;
+ if(!LT.matters){el.innerHTML="";return}
+ var m=ltOf(cs);
+ if(!m){el.innerHTML='<p class="hint" style="margin-top:8px">리걸트랙 매터와 아직 연결되지 않았습니다. 리걸트랙 매터에 같은 드라이브 폴더 링크를 넣으면 자동으로 연결됩니다.</p>';return}
+ if(!cs.lt){cs.lt=m.id;touch(cs)}
+ var warn=(m.status==="closed"||m.status==="failed"||m.status==="hold")&&cs.status!=="done"?'<p class="warn">리걸트랙에서는 「'+esc(LTSTATUS[m.status]||m.status)+'」 상태입니다. 이 사건도 완료 처리할지 확인해 주세요.</p>':"";
+ el.innerHTML='<a class="act" href="'+esc(LT.app)+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:8px">⚖️ 리걸트랙: '+esc(m.code||ltName(m))+' · '+esc(LTSTATUS[m.status]||m.status||"")+'</a>'+warn;
+}
 function shInput(Tt){var r=null;(Tt?Tt.inputs.inputs:[]).forEach(function(i){if(i.key==="shareholder_type")r=i});return r}
 function renderNew(){
  $("n-dir").innerHTML=dirs().map(function(d){return '<button type="button" class="card dir" data-ndir="'+esc(d.id)+'" style="--c:var('+(NEW.dir===d.id?'--kr':'--ink2')+')'+(NEW.dir&&NEW.dir!==d.id?';opacity:.6':'')+'" aria-pressed="'+(NEW.dir===d.id)+'"><span class="k">'+esc(d.label)+'</span><span class="s">'+esc(d.desc)+'</span></button>'}).join("");
@@ -751,6 +842,8 @@ function renderCaseDash(c,p){
  renderProgress(cs,c,p);
  if(!READ||READ.id!==cs.id)$("i-out").innerHTML="";
  renderReplySaved(cs);
+  renderLtCase(cs);
+  renderDriveBox(cs);
  $("k-done").textContent=cs.status==="done"?"진행 중으로 되돌리기":"사건 완료 처리";
 }
 function renderOut(){
@@ -771,7 +864,9 @@ function render(){
 var VIEWS=["home","cases","new","case","guide","more","input","proc","doc","ag","cost","chk"];
 var SUBS=["input","proc","doc","ag","cost","chk"];
 function showView(){
- var v=location.hash.slice(1), m=/^case-(.+)$/.exec(v);
+ var v=location.hash.slice(1), lm=/^lt-(.+)$/.exec(v);
+ if(lm){var lid=decodeURIComponent(lm[1]),lc=caseByLt(lid),lmt=ltFind(lid);if(lc){location.replace("#case-"+lc.id);return}if(lmt&&LT.ready){ltImport(lmt);return}v="cases"}
+ var m=/^case-(.+)$/.exec(v);
  if(m){var cs=findCase(m[1]);if(cs){enterCase(cs);v="case"}else v="cases"}
  else if(v==="guide")enterGuide();
  if(VIEWS.indexOf(v)<0)v="home";
@@ -1358,6 +1453,7 @@ function push(){
 }
 function scheduleSave(){saveLocal(true);if(!SY.token)syncIdle();clearTimeout(SY.timer);SY.timer=setTimeout(push,1200)}
 function renderMore(){
+ $("d-url").value="";$("d-url").placeholder=drvUrl()?"저장됨 (바꾸려면 새 주소를 붙여넣기)":"https://script.google.com/macros/s/.../exec?key=...";
  $("g-repo").value=SY.repo;
  $("g-token").value="";
  $("g-token").placeholder=SY.token?"저장됨 (바꾸려면 새 토큰을 붙여넣기)":"github_pat_로 시작";
@@ -1437,12 +1533,21 @@ document.addEventListener("click",function(e){
  else if(b.dataset.ndir){NEW.dir=b.dataset.ndir;NEW.track=null;NEW.sh=null;var tt=tracksAt((dirs().filter(function(x){return x.id===NEW.dir})[0]||{}).where).filter(function(t){return t.ready&&D.data[t.id]});if(tt.length===1)NEW.track=tt[0].id;renderNew()}
  else if(b.dataset.ntrack){NEW.track=b.dataset.ntrack;NEW.sh=null;renderNew()}
  else if(b.dataset.nsh){NEW.sh=b.dataset.nsh;renderNew();$("n-name").focus()}
+ else if(b.id==="d-save"){var du=$("d-url").value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(du)){$("d-msg").innerHTML='<p class="warn">script.google.com 으로 시작하는 주소를 넣어 주세요.</p>';return}lsSet("drv",du);$("d-url").value="";$("d-msg").innerHTML='<p class="note">저장했습니다. 사건 화면에 드라이브 버튼이 나타납니다.</p>'}
+ else if(b.id==="d-clear"){lsSet("drv",null);$("d-msg").innerHTML='<p class="note">이 기기에서 드라이브 연결 주소를 지웠습니다.</p>'}
+ else if((b.id==="d-make"||b.id==="d-list")&&cs){
+  var dcs=cs;DRV.files[dcs.id]={busy:true};renderDriveBox(dcs);
+  var pr=b.id==="d-make"?drvCall({action:"create",name:caseFolderName(dcs)}).then(function(j){dcs.drive=j.url;touch(dcs);return drvCall({action:"list",folder:j.id})}):drvCall({action:"list",folder:folderId(dcs.drive)});
+  pr.then(function(j){DRV.files[dcs.id]={data:j}},function(e){DRV.files[dcs.id]={err:e.message}}).then(function(){safe(render)});
+ }
+ else if(b.id==="d-mark"&&cs){cs.docs=cs.docs||{};b.dataset.ids.split(",").forEach(function(k){if(!cs.docs[k])cs.docs[k]=today()});touch(cs);safe(render)}
+ else if(b.dataset.ltimp){var lm2=ltFind(b.dataset.ltimp);if(lm2)ltImport(lm2)}
  else if(b.id==="n-go"){
   var name=$("n-name").value.trim();
   if(!name){$("n-msg").innerHTML='<p class="warn">사건명을 넣어 주세요.</p>';return}
   var id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   var nc={id:id,name:name,client:$("n-client").value.trim(),client_cn:$("n-client-cn").value.trim(),drive:$("n-drive").value.trim(),
-   track:NEW.track,status:"active",inputs:NEW.sh?{shareholder_type:NEW.sh}:null,steps:{},docs:{},fees:{},memo:"",reply_by:addDays(14),created:nowISO(),updated:nowISO()};
+   track:NEW.track,lt:NEW.lt||null,status:"active",inputs:NEW.sh?{shareholder_type:NEW.sh}:null,steps:{},docs:{},fees:{},memo:"",reply_by:addDays(14),created:nowISO(),updated:nowISO()};
   nc.client_short=nc.client||"";
   STORE.cases.unshift(nc);enterCase(nc,true);touch(nc);
   ["n-name","n-client","n-client-cn","n-drive"].forEach(function(k){$(k).value=""});$("n-msg").innerHTML="";NEW={dir:null,track:null,sh:null};
@@ -1574,7 +1679,7 @@ load().then(function(data){
  SY.repo=lsGet("repo")||"";SY.token=lsGet("token")||"";
  GUIDE.track=first||D.tracks.tracks[0].id;
  safe(function(){useTrack(GUIDE.track,null);GUIDE.V=V;FEE=GUIDE.fees;showView()});
- pull();
+ Promise.all([pull(),ltLoad()]).then(function(){LT.ready=true;if(/^#lt-/.test(location.hash))showView()});
 },function(err){
  $("data-msg").textContent="";
  fail(Error("규칙 데이터를 읽지 못했습니다. "+(err&&err.message?err.message:err)));
