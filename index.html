@@ -158,6 +158,10 @@ tfoot td{font-weight:700;border-bottom:0}
 .hero .nm{font-size:1.12rem;font-weight:800}
 .hero .nx{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--mute-bg);color:var(--ink);text-decoration:none;font-size:.92rem}
 .hero .nx b{color:var(--kr);white-space:nowrap}
+.citem b{font-size:1.02rem}
+.cl2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.cl2 .tag{margin-left:0}
+.badge{display:inline-block;font-size:.8rem;font-weight:600;padding:2px 9px;border-radius:8px;background:var(--line);color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hero .top2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .hero .lk{display:flex;gap:6px;flex:none}.hero .lk a{font-size:.8rem;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);text-decoration:none;white-space:nowrap}
@@ -231,7 +235,7 @@ tfoot td{font-weight:700;border-bottom:0}
 
   <!-- 사건 목록 -->
   <div class="view" id="v-cases">
-    <div class="row" style="flex-wrap:nowrap"><input id="q" type="search" placeholder="사건명·고객사 검색" style="max-width:none;flex:1"><a class="act" href="#new" style="margin:0;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap">＋ 추가</a></div>
+    <input id="q" type="search" placeholder="사건명·고객사 검색" style="max-width:none">
     <div class="opts" id="cf" style="margin-top:12px"></div>
     <div id="c-list"></div>
   </div>
@@ -858,7 +862,7 @@ function renderFind(){
  $("q-title").textContent=FIND==="doc"?"서류로 찾기":FIND==="lesson"?"실무 교훈·주의":"조회";
  $("q-back").href=FIND==="main"?"#home":"#find";$("q-back").textContent=FIND==="main"?"‹ 홈":"‹ 조회";
  if(q){
-  var m=hit(q), cs=all.filter(function(c){var s=stOf(c)||{};return m(c.name)||m(c.client)||m(s.stage)||m(s.summary)});
+  var m=hit(q), cs=all.filter(function(c){var s=stOf(c)||{};return m(c.name)||m(c.client)||m(s.stage_short)||m(s.stage)||m(s.summary)}).sort(byUrgency);
   var td=allTodos().filter(function(x){return m(x[0].text)});
   var dc=allDocs().concat(allSamples()).filter(function(d){return m(d.name)||m(d.group)||m(d.final&&d.final.name)});
   var ls=[];lbKeys().forEach(function(k){var t=LB.tracks[k];(t.lessons||[]).concat(t.cautions||[]).forEach(function(x){if(m(x))ls.push([k,x])})});
@@ -891,13 +895,18 @@ function renderFind(){
   +(ks2.length?ks2.map(function(k){var n=libCases(k);return '<a class="item" href="#lib-'+esc(k)+'"><div><b>'+esc(libTitle(k))+'</b><span class="small">사건 '+n.length+'건'+(n.length?' · '+esc(n.map(function(c){return shortName(c.name)}).join(", ")):'')+'</span></div><span class="pct">›</span></a>'}).join(""):'<p class="note">'+(SY.token?'불러오는 중입니다.':'더보기에서 GitHub 연결을 하면 볼 수 있습니다.')+'</p>');
  $("q-body").innerHTML=h;
 }
-function caseItem(cs){var s=stOf(cs),n=openTodos(s).length;return '<a class="item" href="#case-'+esc(cs.id)+'"><div><b>'+esc(cs.name||"(이름 없음)")+'</b><span class="small">'+esc(cs.status==="done"?"✅ 완료"+(n?" · 남은 정리 "+n:""):(s&&s.stage)||trackTitle(cs.track)+(cs.client?" · "+cs.client:""))+'</span></div><span class="pct">'+(cs.status==="done"?'›':(n?'할 일 '+n+' ›':pctOf(progressOf(cs))+'% ›'))+'</span></a>'}
+function shortStage(s){if(!s)return "";if(s.stage_short)return s.stage_short;var t=String(s.stage||"").split(/[.(:\n]|\s—\s/)[0].trim();return t.length>18?t.slice(0,17)+"…":t}
+function urgentDue(s){var d="";openTodos(s).forEach(function(t){if(t.due&&(!d||t.due<d))d=t.due});return d}
+function caseItem(cs){var s=stOf(cs),n=openTodos(s).length,done=cs.status==="done",d=done?"":urgentDue(s),b=done?"완료"+(n?" · 남은 정리 "+n+"건":""):(shortStage(s)||trackTitle(cs.track));
+ return '<a class="item citem" href="#case-'+esc(cs.id)+'"><div><b>'+esc(cs.name||"(이름 없음)")+'</b><span class="cl2"><span class="badge">'+esc(b)+'</span>'+(d?dueTag(d):'')+'</span></div><span class="pct">'+(done?'›':(n?'할 일 '+n+' ›':pctOf(progressOf(cs))+'% ›'))+'</span></a>'}
+function byUrgency(a,b){var x=a.status==="done"?"":urgentDue(stOf(a))||"9999",y=b.status==="done"?"":urgentDue(stOf(b))||"9999";return x<y?-1:x>y?1:String(a.name||"").localeCompare(String(b.name||""),"ko")}
 function renderCases(){
  var q=($("q").value||"").trim().toLowerCase();
  $("cf").innerHTML=[["active","진행 중"],["done","완료"]].map(function(x){return '<button type="button" data-cfilter="'+x[0]+'" aria-pressed="'+(CF===x[0])+'">'+x[1]+'</button>'}).join("");
  var list=liveCases().filter(function(cs){return (CF==="done")===(cs.status==="done")})
   .filter(function(cs){return !q||((cs.name||"")+" "+(cs.client||"")).toLowerCase().indexOf(q)>=0});
- $("c-list").innerHTML=list.length?list.map(caseItem).join(""):'<p class="note">'+(q?'검색 결과가 없습니다.':CF==="done"?'완료한 사건이 없습니다.':'진행 중인 사건이 없습니다. ＋ 추가로 새 사건을 만드세요.')+'</p>';
+ list.sort(byUrgency);
+ $("c-list").innerHTML=list.length?list.map(caseItem).join(""):'<p class="note">'+(q?'검색 결과가 없습니다.':CF==="done"?'완료한 사건이 없습니다.':'진행 중인 사건이 없습니다. 아래 ＋ 새 사건으로 만드세요.')+'</p>';
 }
 var NEW={dir:null,track:null,sh:null};
 

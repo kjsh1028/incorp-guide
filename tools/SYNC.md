@@ -18,7 +18,7 @@
 
 ```
 {"version":1,"updated":"ISO시각","cases":{"<cases.json 의 사건 id>":{
-  "stage":"현재 단계 한 줄","summary":"2~4문장","facts":{"자본금":"…"},
+  "stage":"현재 단계 한 줄","stage_short":"사건 목록용 짧은 단계 이름(15자 안팎, 예: 외투신고·등록세 선납 대기)","summary":"2~4문장","facts":{"자본금":"…"},
   "steps_done":{"P0-1":"YYYY-MM-DD"},          // 문서로 확인한 끝난 절차 단계(process.json id)
   "timeline":[{"date":"YYYY-MM-DD","text":"…","src":"https://…"}],
   "finals":[{"name":"문서명(차수)","url":"https://…","date":"YYYY-MM-DD","kind":"최종|서명본|공증본|등기|기관제출|발송본|초안|제안|계약"}],
@@ -56,7 +56,7 @@
 3. 사건마다 바뀐 것만 찾는다: `sources.folders` 와 `cases.json` 의 drive 폴더에 대해 `'<폴더id>' in ancestors and modifiedTime > '<synced>'`, `sources.keywords` 로 제목 검색(세션 인계 「[인계]」, 이메일 기록부 포함). 바뀐 것이 없으면 그 사건은 `synced` 만 갱신.
 4. 바뀐 문서 중 인계 메모 → 이메일 기록부 → 진행 기록부 → 최신 차수 서류 순서로 필요한 것만 읽는다(여러 사건이면 하위 에이전트에 사건별로 나눠 맡기고 결과 JSON만 받는다).
 5. 반영:
-   - stage·summary·facts 를 최신으로 고친다. 사실과 전언을 나누고, 전언·추정은 unverified 로.
+   - stage·stage_short·summary·facts 를 최신으로 고친다(stage_short 는 사건 목록에 나오는 15자 안팎의 짧은 단계 이름). 사실과 전언을 나누고, 전언·추정은 unverified 로.
    - timeline 에 새 일을 붙인다(지우지 않음).
    - finals 는 같은 문서의 이전 차수를 새 차수로 바꾼다. 구버전 폴더의 파일은 넣지 않는다.
    - todos: 끝난 일은 `done:true`, 새 일 추가. 기한은 문서에 있을 때만.

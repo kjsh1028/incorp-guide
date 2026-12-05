@@ -49,6 +49,9 @@ def main(root):
         if name is None: warn.append(f"{cid}: cases.json 에 없는 사건 id")
         for k in ("stage", "summary"):
             if not s.get(k): warn.append(f"{name or cid}: {k} 비어 있음")
+        ss = s.get("stage_short") or ""
+        if not ss: warn.append(f"{name or cid}: stage_short 비어 있음(사건 목록에 긴 설명 앞부분이 나옴)")
+        elif len(ss) > 20: warn.append(f"{name or cid}: stage_short 가 20자를 넘음 — 줄여 주세요")
         for k, v in (s.get("steps_done") or {}).items():
             if not re.match(r"^P\d+-\d+$", k): warn.append(f"{name}: 단계 id 형식 {k}")
             if v and not DATE.match(v): warn.append(f"{name}: 단계 {k} 날짜 형식 {v}")
