@@ -843,7 +843,7 @@ function stLoad(){
 }
 function stOf(cs){return cs&&ST.cases?ST.cases[cs.id]||null:null}
 function stepsOf(cs){var r={},s=stOf(cs);if(s&&s.steps_done)for(var k in s.steps_done)r[k]=s.steps_done[k];var m=cs.steps||{};for(var k2 in m)r[k2]=m[k2];return r}
-var WHO={"율촌":"⚖️","고객":"🏢","법무지원팀":"🗂","기관":"🏛","은행":"🏦"};
+var WHO={"율촌":"⚖️","고객":"🏢","법무지원팀":"🗂","기관":"🏛","은행":"🏦","현지 대리인":"🇨🇳"};
 function isUrl(u){return /^https:\/\/[^\s"'<>]+$/.test(String(u||""))}
 function md(d){d=String(d||"");return d.length>=10?(+d.slice(5,7))+"/"+(+d.slice(8,10)):d}
 function dueTag(d){if(!d)return "";var t=today();return '<span class="tag '+(d<t?'chk':'kr')+'">'+(d<t?'기한 지남 ':'~')+esc(md(d))+'</span>'}

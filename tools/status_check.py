@@ -88,7 +88,7 @@ def main(root):
             check_docs(f"library {k}", t.get("samples") or [], warn, sample=True)
             for ph in t.get("phases") or []:
                 for stp in ph.get("steps") or []:
-                    if stp.get("who") and stp["who"] not in WHO | {"은행"}: warn.append(f"library {k}: step who '{stp['who']}'")
+                    if stp.get("who") and stp["who"] not in WHO | {"은행", "현지 대리인"}: warn.append(f"library {k}: step who '{stp['who']}'")
         lb["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         json.dump(lb, open(lp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         open(lp, "a", encoding="utf-8").write("\n")
