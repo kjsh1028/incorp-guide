@@ -148,6 +148,28 @@ tfoot td{font-weight:700;border-bottom:0}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.85rem;color:var(--ink2)}
 .legend i{display:inline-block;width:4px;height:14px;vertical-align:-2px;margin-right:5px}
 @media (max-width:340px){.grid{grid-template-columns:1fr}}
+/* 카드형 화면(2026-12-05): 홈 6카드, 사건 화면 카드 → 구역 */
+.ksec{display:none}.ksec.on{display:block}
+[data-sec="make"]>details{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:2px 14px}
+[data-sec="make"]>details[open]{padding-bottom:12px}
+.card.sm{min-height:96px;padding:12px}.card.sm b{font-size:1.3rem;margin-top:6px}
+.card .n{display:inline-block;min-width:22px;padding:0 7px;border-radius:999px;background:var(--seal);color:var(--sheet);font-size:.75rem;font-weight:800;margin-left:6px;vertical-align:1px;text-align:center}
+.hero{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:8px}
+.hero .nm{font-size:1.12rem;font-weight:800}
+.hero .nx{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--mute-bg);color:var(--ink);text-decoration:none;font-size:.92rem}
+.hero .nx b{color:var(--kr);white-space:nowrap}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero .top2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.hero .lk{display:flex;gap:6px;flex:none}.hero .lk a{font-size:.8rem;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.sumline{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sumline a,.sumline span{font-size:.85rem;font-weight:700;border-radius:999px;padding:5px 12px;background:var(--sheet);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.sumline .bad{border-color:var(--seal);color:var(--seal);background:var(--seal-bg)}
+.sumline .warm{border-color:var(--cn);color:var(--cn)}
+.fbar{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin-top:8px;-webkit-overflow-scrolling:touch}
+.fbar button{flex:none;font:inherit;font-size:.85rem;font-weight:600;border:1px solid var(--line);background:var(--sheet);color:var(--ink2);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;white-space:nowrap}
+.fbar button[aria-pressed="true"]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.gh{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.gh b{font-size:.95rem}.gh.bad b{color:var(--seal)}.gh.warm b{color:var(--cn)}
 </style>
 </head>
 <body>
@@ -157,11 +179,23 @@ tfoot td{font-weight:700;border-bottom:0}
 
   <!-- 홈: 전체 사건 요약과 다음 할 일 -->
   <div class="view on" id="v-home">
-    <div class="grid" id="m-grid" style="margin-top:4px"></div>
-    <div id="m-status"></div>
-    <h3 style="margin-top:22px">다음 절차 (✓로 완료 표시)</h3>
-    <div id="m-next"></div>
+    <div id="m-sum"></div>
+    <div class="grid" id="m-grid" style="margin-top:10px"></div>
     <div id="m-lt"></div>
+  </div>
+
+  <!-- 할 일: 전체 사건의 할 일을 기한·담당·사건별로 -->
+  <div class="view" id="v-todo">
+    <div class="sub"><a class="back" href="#home">‹ 홈</a><h2>할 일</h2></div>
+    <div id="t-filter"></div>
+    <div id="t-body"></div>
+  </div>
+
+  <!-- 조회: 사건·유형·서류·실무 교훈·규칙 가이드 -->
+  <div class="view" id="v-find">
+    <div class="sub"><a class="back" id="q-back" href="#home">‹ 홈</a><h2 id="q-title">조회</h2></div>
+    <input id="fq" type="search" placeholder="사건·고객·서류·할 일·실무 교훈 검색" style="max-width:none">
+    <div id="q-body"></div>
   </div>
 
   <!-- 사건 목록 -->
@@ -191,13 +225,31 @@ tfoot td{font-weight:700;border-bottom:0}
 
   <!-- 사건 상세 -->
   <div class="view" id="v-case">
-    <div class="sub"><a class="back" href="#cases">‹ 사건</a><h2>사건 상세</h2></div>
-    <div id="k-head"></div>
-    <div id="k-status"></div>
-    <div id="k-drive"></div>
-    <div id="k-lt"></div>
-    <div id="k-dfiles"></div>
-    <details id="r-box" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">📨 자료요청서 만들기</summary>
+    <div class="sub"><a class="back" id="k-back" href="#cases">‹ 사건</a><h2 id="k-title">사건</h2></div>
+    <div class="ksec" data-sec="dash">
+      <div id="k-head"></div>
+      <div class="grid" id="k-cards"></div>
+    </div>
+    <div class="ksec" data-sec="todo">
+      <div id="k-todo"></div>
+      <details class="grp" style="margin-top:16px"><summary><span>절차 체크 (✓로 완료 표시)</span></summary><div id="k-next"></div></details>
+    </div>
+    <div class="ksec" data-sec="log"><div id="k-status"></div></div>
+    <div class="ksec" data-sec="check"><div id="k-warns"></div><div id="k-chk"></div></div>
+    <div class="ksec" data-sec="rules">
+      <p class="small">이 사건의 기본 정보로 계산한 절차·서류·비용·기관 안내입니다. 「절차」에서 끝난 단계를 ✓ 표시하면 진행률에 들어갑니다.</p>
+      <div class="grid" id="k-grid"></div>
+      <p class="small copy-msg" style="margin-top:8px"></p>
+    </div>
+    <div class="ksec" data-sec="info">
+      <div id="k-info"></div>
+      <div id="k-drive"></div>
+      <div id="k-lt"></div>
+      <div id="k-dfiles"></div>
+    </div>
+    <div class="ksec" data-sec="make">
+    <p class="small">고객에게 보내는 문서를 사건 정보로 채워 만듭니다. 필요한 것만 펼쳐 쓰세요.</p>
+    <details id="r-box" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">📨 자료요청서 만들기</summary>
       <section style="margin-top:6px">
         <div id="r-fit"></div>
         <div class="q"><label for="r-cn">고객사 중문 정식 명칭</label><input id="r-cn" data-cf="client_cn" type="text" style="max-width:none"></div>
@@ -245,12 +297,8 @@ tfoot td{font-weight:700;border-bottom:0}
         <div id="g-out"></div>
       </section>
     </details>
-    <div id="k-warns"></div>
-    <h3 style="margin-top:20px">다음 할 일</h3>
-    <div id="k-next"></div>
-    <div class="grid" id="k-grid"></div>
-    <p class="small copy-msg" style="margin-top:8px"></p>
-    <section>
+    </div>
+    <section class="ksec" data-sec="info">
       <h3>사건 정보</h3>
       <div class="q"><label for="k-name">사건명</label><input id="k-name" data-cf="name" type="text" style="max-width:none"></div>
       <div class="q"><label for="k-client">고객사 (의뢰인)</label><input id="k-client" data-cf="client" type="text" style="max-width:none"></div>
@@ -265,10 +313,11 @@ tfoot td{font-weight:700;border-bottom:0}
   <!-- 사건 서류 목록: status.json 의 documents -->
   <div class="view" id="v-files"><div class="sub"><a class="back" id="f-back" href="#cases">‹ 사건</a><h2>서류 목록</h2></div><section><div id="f-body"></div></section></div>
   <!-- 유형별 샘플·업무 가이드: 비공개 저장소 library.json -->
-  <div class="view" id="v-lib"><div class="sub"><a class="back" href="#home">‹ 홈</a><h2>유형별 샘플·업무 가이드</h2></div><section><div id="l-list"></div></section></div>
+  <div class="view" id="v-lib"><div class="sub"><a class="back" href="#find">‹ 조회</a><h2>유형별 샘플·업무 가이드</h2></div><section><div id="l-list"></div></section></div>
   <div class="view" id="v-libt"><div class="sub"><a class="back" href="#lib">‹ 유형 목록</a><h2 id="lt-title">가이드</h2></div><section><div id="lt-body"></div></section></div>
 
   <div class="view" id="v-guide">
+    <div class="sub"><a class="back" href="#find">‹ 조회</a><h2>규칙 가이드</h2></div>
     <a class="case" href="#input" id="h-case"></a>
     <div id="warns"></div>
     <div class="grid" id="h-grid"></div>
@@ -351,7 +400,7 @@ tfoot td{font-weight:700;border-bottom:0}
   <a href="#home" data-view="home"><i aria-hidden="true">🏠</i>홈</a>
   <a href="#cases" data-view="cases"><i aria-hidden="true">🗂️</i>사건</a>
   <a href="#new" data-view="new" class="plus"><i aria-hidden="true">＋</i>새 사건</a>
-  <a href="#guide" data-view="guide"><i aria-hidden="true">📖</i>가이드</a>
+  <a href="#find" data-view="find"><i aria-hidden="true">🔎</i>조회</a>
   <a href="#more" data-view="more"><i aria-hidden="true">⋯</i>더보기</a>
 </nav>
 
@@ -725,27 +774,99 @@ function todoHtml(cs,steps,showCase,href){
   return '<div class="todo"><button class="tick" type="button" data-step="'+esc(s.id)+'" data-case="'+esc(cs.id)+'" aria-pressed="false" aria-label="완료 표시">✓</button><a href="'+(href||"#case-"+esc(cs.id))+'"><b>'+esc(s.task)+'</b><span class="small">'+esc((showCase?cs.name+" · ":"")+s.id)+'</span></a></div>';
  }).join("");
 }
+/* ---------- 홈: 한 줄 요약 + 카드 6개(할 일·진행 중·조회·샘플가이드·완료 사건·진행 보고) ---------- */
+function allTodos(){var r=[];liveCases().forEach(function(cs){openTodos(stOf(cs)).forEach(function(t){r.push([t,cs])})});return r}
+function dayDiff(d){return Math.round((pdate(d)-pdate(today()))/864e5)}
+function dueBand(d){if(!d)return "none";var n=dayDiff(d);return n<0?"over":n<=7?"week":n<=31?"month":"later"}
 function renderMain(){
- var all=liveCases(), act=all.filter(function(x){return x.status!=="done"}), todo=[];
- act.forEach(function(cs){var pr=progressOf(cs);if(pr.next[0])todo.push([cs,pr.next[0]])});
- var due=act.filter(reportDue);
- $("m-grid").innerHTML=card("#cases","진행 중",act.length+"건","사건 목록 보기","--cn",' data-setcf="active"')
-  +card("#cases","완료",(all.length-act.length)+"건","끝난 사건","--ok",' data-setcf="done"')
-  +card("#new","새 사건","＋","설립 유형 고르고 시작","--kr")
-  +card("#guide","가이드","보기","사건 없이 절차·서류 확인","--ink2")
-  +card("#lib","샘플·가이드","📚","유형별 샘플 문서·업무 순서","--cn");
- $("m-next").innerHTML=due.map(function(cs){return '<a class="item" href="#case-'+esc(cs.id)+'" data-openrep="1"><div><b>📊 진행 보고 보낼 차례</b><span class="small">'+esc(cs.name)+' · 제'+((cs.reports||[]).length+1)+'기'+(lastReport(cs)?' · 지난 보고 '+esc(lastReport(cs).date):'')+'</span></div><span class="pct">›</span></a>'}).join("")+(todo.length?todo.map(function(x){return todoHtml(x[0],[x[1]],true)}).join(""):'<p class="note">'+(all.length?'진행 중인 사건의 남은 할 일이 없습니다.':'아직 사건이 없습니다. 아래 ＋ 버튼으로 새 사건을 만드세요.')+'</p>');
+ var all=liveCases(), act=all.filter(function(x){return x.status!=="done"}), done=all.length-act.length;
+ var td=allTodos(), over=td.filter(function(x){return dueBand(x[0].due)==="over"}).length, wk=td.filter(function(x){return dueBand(x[0].due)==="week"}).length;
+ var due=act.filter(reportDue), doneLeft=all.filter(function(x){return x.status==="done"&&openTodos(stOf(x)).length}).length;
+ $("m-sum").innerHTML='<div class="sumline"><a href="#cases" data-setcf="active">진행 '+act.length+'</a>'+(over?'<a class="bad" href="#todo" data-tband="over">기한 지남 '+over+'</a>':'')+'<a class="'+(wk?'warm':'')+'" href="#todo" data-tband="week">이번 주 기한 '+wk+'</a>'+(due.length?'<a class="warm" href="#todo">진행 보고 '+due.length+'</a>':'')+'</div>';
+ $("m-grid").innerHTML=card("#todo","✅ 할 일",td.length+"건",(over?"기한 지남 "+over+" · ":"")+"이번 주 "+wk,over?"--seal":"--kr")
+  +card("#cases","📂 진행 중",act.length+"건","사건 목록","--cn",' data-setcf="active"')
+  +card("#find","🔎 조회","찾기","사건·서류·실무 교훈·규칙 가이드","--ink2")
+  +card("#lib","📚 샘플·가이드",(lbKeys().length||"")+(lbKeys().length?"유형":"보기"),"유형별 샘플 문서·업무 순서","--cn")
+  +card("#cases","🗂 완료 사건",done+"건",doneLeft?"남은 정리 "+doneLeft+"건":"끝난 사건","--ok",' data-setcf="done"')
+  +card("#todo","📊 진행 보고",due.length?due.length+"건":"없음",due.length?"보낼 차례":"보낼 차례 없음",due.length?"--seal":"--ink2");
  renderLtHome();
- renderStatusHome();
 }
+/* ---------- 할 일 화면: 기한 묶음 + 담당·사건 거르기 ---------- */
+var TF={who:"",cs:"",band:""};
+var BANDS=[["over","기한 지남","bad"],["week","이번 주 (7일 안)","warm"],["month","이번 달","" ],["later","그 뒤",""],["none","기한 없음",""]];
+function shortName(n){return String(n||"").replace(/\s*(한국|국내)?\s*(법인|자회사|대표처|독자법인|회사)?\s*설립$/,"")||n}
+function fbtn(attr,val,label,on){return '<button type="button" '+attr+'="'+esc(val)+'" aria-pressed="'+on+'">'+esc(label)+'</button>'}
+function renderTodo(){
+ var td=allTodos(), whos={}, css={};
+ td.forEach(function(x){if(x[0].who)whos[x[0].who]=1;css[x[1].id]=x[1]});
+ var f='<div class="fbar">'+fbtn("data-tfw","","담당 전체",!TF.who)+Object.keys(whos).map(function(w){return fbtn("data-tfw",w,(WHO[w]||"")+" "+w,TF.who===w)}).join("")+'</div>'
+  +'<div class="fbar">'+fbtn("data-tfc","","사건 전체",!TF.cs)+Object.keys(css).map(function(id){return fbtn("data-tfc",id,shortName(css[id].name),TF.cs===id)}).join("")+'</div>';
+ if(TF.band)f+='<div class="fbar">'+fbtn("data-tfb","","기한 거르기 해제 ✕",true)+'</div>';
+ $("t-filter").innerHTML=f;
+ var list=td.filter(function(x){return (!TF.who||x[0].who===TF.who)&&(!TF.cs||x[1].id===TF.cs)&&(!TF.band||dueBand(x[0].due)===TF.band)}).sort(function(a,b){return byDue(a[0],b[0])});
+ var h="", rep=liveCases().filter(function(c){return c.status!=="done"&&reportDue(c)&&(!TF.cs||c.id===TF.cs)});
+ if(rep.length&&!TF.band)h+='<div class="gh warm"><b>📊 진행 보고 보낼 차례</b><span class="small">'+rep.length+'</span></div>'+rep.map(function(cs){return '<a class="item" href="#case-'+esc(cs.id)+'/make" data-openrep="1"><div><b>'+esc(cs.name)+'</b><span class="small">제'+((cs.reports||[]).length+1)+'기'+(lastReport(cs)?' · 지난 보고 '+esc(lastReport(cs).date):'')+'</span></div><span class="pct">만들기 ›</span></a>'}).join("");
+ BANDS.forEach(function(b){var g=list.filter(function(x){return dueBand(x[0].due)===b[0]});if(!g.length)return;
+  h+='<div class="gh '+b[2]+'"><b>'+b[1]+'</b><span class="small">'+g.length+'</span></div>';
+  if(b[0]!=="none"||TF.cs){h+=g.map(function(x){return stTodo(x[0],x[1],true)}).join("");return}
+  var by={},od=[];g.forEach(function(x){if(!by[x[1].id]){by[x[1].id]=[];od.push(x[1])}by[x[1].id].push(x[0])});
+  h+=od.map(function(cs){return '<details class="grp" style="margin-top:6px"><summary><span>'+esc(cs.name)+'</span><span class="small">'+by[cs.id].length+'</span></summary>'+by[cs.id].map(function(t){return stTodo(t,cs,false)}).join("")+'<a class="item" href="#case-'+esc(cs.id)+'"><div><b>사건 화면으로</b></div><span class="pct">›</span></a></details>'}).join("")});
+ if(!list.length)h+='<p class="note">'+(td.length?'조건에 맞는 할 일이 없습니다.':'정리된 할 일이 없습니다. Claude에게 「법인설립 프로그램 동기화」라고 하면 채워집니다.')+'</p>';
+ var steps=[];liveCases().forEach(function(cs){if(cs.status==="done"||(TF.cs&&cs.id!==TF.cs))return;var pr=progressOf(cs);if(pr.next[0])steps.push(todoHtml(cs,[pr.next[0]],true))});
+ if(steps.length&&!TF.band)h+='<details class="grp" style="margin-top:18px"><summary><span>절차 체크 (✓로 완료 표시)</span><span class="small">'+steps.length+'</span></summary><p class="small">규칙 데이터 기준으로 사건마다 다음 절차 한 단계를 보여 줍니다.</p>'+steps.join("")+'</details>';
+ if(ST.updated)h+='<p class="small" style="margin-top:12px">드라이브 진행 현황 반영: '+esc(String(ST.updated).slice(0,16).replace("T"," "))+'</p>';
+ $("t-body").innerHTML=h;
+}
+/* ---------- 조회 화면 ---------- */
+var FIND="main";
+function allDocs(){var r=[];liveCases().forEach(function(cs){((stOf(cs)||{}).documents||[]).forEach(function(d){var x={};for(var k in d)x[k]=d[k];x.from=cs.name;x.csid=cs.id;r.push(x)})});return r}
+function allSamples(){var r=[];lbKeys().forEach(function(k){(LB.tracks[k].samples||[]).forEach(function(d){r.push({name:d.name,group:d.group,status:"",from:libTitle(k),final:{name:d.from,url:d.url,date:d.date},versions:d.versions,caution:d.caution,note:d.note})})});return r}
+function hit(q){return function(t){return String(t||"").toLowerCase().indexOf(q)>=0}}
+function renderFind(){
+ var q=($("fq").value||"").trim().toLowerCase(), h="", all=liveCases(), act=all.filter(function(x){return x.status!=="done"});
+ $("q-title").textContent=FIND==="doc"?"서류로 찾기":FIND==="lesson"?"실무 교훈·주의":"조회";
+ $("q-back").href=FIND==="main"?"#home":"#find";$("q-back").textContent=FIND==="main"?"‹ 홈":"‹ 조회";
+ if(q){
+  var m=hit(q), cs=all.filter(function(c){var s=stOf(c)||{};return m(c.name)||m(c.client)||m(s.stage)||m(s.summary)});
+  var td=allTodos().filter(function(x){return m(x[0].text)});
+  var dc=allDocs().concat(allSamples()).filter(function(d){return m(d.name)||m(d.group)||m(d.final&&d.final.name)});
+  var ls=[];lbKeys().forEach(function(k){var t=LB.tracks[k];(t.lessons||[]).concat(t.cautions||[]).forEach(function(x){if(m(x))ls.push([k,x])})});
+  h+='<div class="gh"><b>사건</b><span class="small">'+cs.length+'</span></div>'+cs.map(caseItem).join("");
+  h+='<div class="gh"><b>할 일</b><span class="small">'+td.length+'</span></div>'+td.slice(0,30).map(function(x){return stTodo(x[0],x[1],true)}).join("");
+  h+='<div class="gh"><b>서류·샘플</b><span class="small">'+dc.length+'</span></div>'+dc.slice(0,40).map(function(d){return docRow(d,true)}).join("");
+  h+='<div class="gh"><b>실무 교훈·주의</b><span class="small">'+ls.length+'</span></div>'+(ls.length?'<ul class="plain">'+ls.map(function(x){return '<li>'+esc(x[1])+' <span class="small">('+esc(libTitle(x[0]))+')</span></li>'}).join("")+'</ul>':'');
+  $("q-body").innerHTML=h;return;
+ }
+ if(FIND==="doc"){
+  var docs=allDocs(), sm=allSamples();
+  h='<p class="small" style="margin-top:10px">사건마다 정리한 서류를 종류별로 모았습니다. 항목을 누르면 드라이브 원본(최종본)이 열립니다. 다른 고객 서류를 틀로 쓸 때는 고객 정보를 지우고 남은 정보를 검사하세요.</p>';
+  groupDocs(docs,"group").forEach(function(x){h+='<details class="grp" style="margin-top:10px"><summary><span>'+esc(x[0])+'</span><span class="small">'+x[1].length+'</span></summary>'+x[1].map(function(d){return docRow(d,true)}).join("")+'</details>'});
+  if(sm.length)h+='<div class="gh"><b>📚 유형별 샘플 문서</b><span class="small">'+sm.length+'</span></div>'+groupDocs(sm,"group").map(function(x){return '<details class="grp" style="margin-top:6px"><summary><span>'+esc(x[0])+'</span><span class="small">'+x[1].length+'</span></summary>'+x[1].map(function(d){return docRow(d,true)}).join("")+'</details>'}).join("");
+  if(!docs.length&&!sm.length)h+='<p class="note">'+(SY.token?'정리된 서류가 아직 없습니다.':'더보기에서 GitHub 연결을 하면 볼 수 있습니다(비공개 자료).')+'</p>';
+  $("q-body").innerHTML=h;return;
+ }
+ if(FIND==="lesson"){
+  var ks=lbKeys();
+  h=ks.length?ks.map(function(k){var t=LB.tracks[k],n=(t.lessons||[]).length+(t.cautions||[]).length;if(!n)return "";return '<details class="grp" style="margin-top:10px"><summary><span>'+esc(t.title||libTitle(k))+'</span><span class="small">'+n+'</span></summary>'+((t.lessons||[]).length?'<h4 style="margin:8px 0 0">📝 실무 교훈</h4><ul class="plain">'+t.lessons.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>':'')+((t.cautions||[]).length?'<h4 style="margin:12px 0 0">⚠ 주의</h4><ul class="plain">'+t.cautions.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>':'')+'</details>'}).join(""):'<p class="note">불러오는 중이거나 GitHub 연결이 필요합니다.</p>';
+  $("q-body").innerHTML=h;return;
+ }
+ var ks2=lbKeys();
+ h='<div class="gh"><b>무엇으로 찾을까요</b></div>'
+  +'<a class="item" href="#cases" data-setcf="active"><div><b>📂 사건으로</b><span class="small">진행 '+act.length+' · 완료 '+(all.length-act.length)+' · 사건명·고객사 검색</span></div><span class="pct">›</span></a>'
+  +'<a class="item" href="#find-doc"><div><b>📄 서류로</b><span class="small">정관·위임장·취임승낙서 등 사건별 최종본 '+allDocs().length+'건과 샘플</span></div><span class="pct">›</span></a>'
+  +'<a class="item" href="#find-lesson"><div><b>📝 실무 교훈·주의로</b><span class="small">선례에서 겪은 문제와 해결</span></div><span class="pct">›</span></a>'
+  +'<a class="item" href="#guide"><div><b>📖 규칙 가이드</b><span class="small">사건 없이 유형별 절차·서류·비용·기관 계산</span></div><span class="pct">›</span></a>'
+  +'<div class="gh"><b>설립 유형으로</b><span class="small">'+ks2.length+'</span></div>'
+  +(ks2.length?ks2.map(function(k){var n=libCases(k);return '<a class="item" href="#lib-'+esc(k)+'"><div><b>'+esc(libTitle(k))+'</b><span class="small">사건 '+n.length+'건'+(n.length?' · '+esc(n.map(function(c){return shortName(c.name)}).join(", ")):'')+'</span></div><span class="pct">›</span></a>'}).join(""):'<p class="note">'+(SY.token?'불러오는 중입니다.':'더보기에서 GitHub 연결을 하면 볼 수 있습니다.')+'</p>');
+ $("q-body").innerHTML=h;
+}
+function caseItem(cs){var s=stOf(cs),n=openTodos(s).length;return '<a class="item" href="#case-'+esc(cs.id)+'"><div><b>'+esc(cs.name||"(이름 없음)")+'</b><span class="small">'+esc(cs.status==="done"?"✅ 완료"+(n?" · 남은 정리 "+n:""):(s&&s.stage)||trackTitle(cs.track)+(cs.client?" · "+cs.client:""))+'</span></div><span class="pct">'+(cs.status==="done"?'›':(n?'할 일 '+n+' ›':pctOf(progressOf(cs))+'% ›'))+'</span></a>'}
 function renderCases(){
  var q=($("q").value||"").trim().toLowerCase();
  $("cf").innerHTML=[["active","진행 중"],["done","완료"]].map(function(x){return '<button type="button" data-cfilter="'+x[0]+'" aria-pressed="'+(CF===x[0])+'">'+x[1]+'</button>'}).join("");
  var list=liveCases().filter(function(cs){return (CF==="done")===(cs.status==="done")})
   .filter(function(cs){return !q||((cs.name||"")+" "+(cs.client||"")).toLowerCase().indexOf(q)>=0});
- $("c-list").innerHTML=list.length?list.map(function(cs){
-  return '<a class="item" href="#case-'+esc(cs.id)+'"><div><b>'+esc(cs.name||"(이름 없음)")+'</b><span class="small">'+esc(trackTitle(cs.track)+(cs.client?" · "+cs.client:""))+'</span></div><span class="pct">'+(cs.status==="done"?'완료 ›':pctOf(progressOf(cs))+'% ›')+'</span></a>';
- }).join(""):'<p class="note">'+(q?'검색 결과가 없습니다.':CF==="done"?'완료한 사건이 없습니다.':'진행 중인 사건이 없습니다. ＋ 추가로 새 사건을 만드세요.')+'</p>';
+ $("c-list").innerHTML=list.length?list.map(caseItem).join(""):'<p class="note">'+(q?'검색 결과가 없습니다.':CF==="done"?'완료한 사건이 없습니다.':'진행 중인 사건이 없습니다. ＋ 추가로 새 사건을 만드세요.')+'</p>';
 }
 var NEW={dir:null,track:null,sh:null};
 
@@ -855,22 +976,54 @@ function stTodo(t,cs,showCase){
  return '<div class="todo"><span class="who" aria-hidden="true">'+(WHO[t.who]||"•")+'</span>'+(href?'<a href="'+href+'"'+tgt+'>'+inner+'</a>':'<a>'+inner+'</a>')+'</div>';
 }
 function syncNote(s){return '<p class="small" style="margin-top:8px">드라이브 기준 정리'+(s.last_activity?' · 마지막 작업 '+esc(s.last_activity):'')+(s.synced?' · 반영 '+esc(String(s.synced).slice(0,16).replace("T"," ")):'')+'</p>'}
+/* 사건 화면은 카드(dash) → 구역(todo·log·check·rules·info·make)으로 나눈다. 주소: #case-<id>/<구역> */
+var CSEC="dash";
+var CSECS={todo:"할 일",log:"현재 상황·진행 기록",check:"확인필요",rules:"절차·서류·비용 안내",info:"기본 정보·연결",make:"문서 만들기"};
 function renderStatusCase(cs){
- var el=$("k-status");if(!el)return;var s=stOf(cs);
- if(!s){el.innerHTML='<p class="hint" style="margin-top:8px">드라이브 진행 현황이 아직 정리되지 않았습니다. Claude에게 「법인설립 프로그램 동기화」라고 하면 채워집니다.</p>';return}
- var td=openTodos(s).slice().sort(byDue), fin=s.finals||[], tl=(s.timeline||[]).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}), facts=s.facts||{};
+ var s=stOf(cs), none='<p class="note">드라이브 진행 현황이 아직 정리되지 않았습니다. Claude에게 「법인설립 프로그램 동기화」라고 하면 채워집니다.</p>';
+ if(!s){$("k-todo").innerHTML=none;$("k-status").innerHTML=none;$("k-chk").innerHTML="";return}
+ var td=openTodos(s).slice().sort(byDue), tl=(s.timeline||[]).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}), facts=s.facts||{};
  var fk=Object.keys(facts).filter(function(k){return facts[k]});
- var h='<div class="stbox"><h3>현재 상황</h3><p class="stage">'+esc(s.stage||"")+'</p>'+(s.summary?'<p style="margin-top:6px;font-size:.93rem">'+esc(s.summary)+'</p>':'')
-  +syncNote(s)+(fk.length?'<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">확인된 기본 사항</summary><ul class="plain">'+fk.map(function(k){return '<li><b>'+esc(k)+'</b> '+esc(facts[k])+'</li>'}).join("")+'</ul></details>':'');
- h+='<h3>앞으로 할 일 ('+td.length+')</h3>'+(td.length?td.map(function(t){return stTodo(t,cs,false)}).join(""):'<p class="note">정리된 남은 일이 없습니다.</p>');
- var dc=(s.documents||[]).length,lk=libKey(cs);
- if(dc)h+='<h3>서류</h3><a class="item" href="#files-'+esc(cs.id)+'"><div><b>📁 서류 목록 ('+dc+')</b><span class="small">'+esc(cs.status==="done"?"최종 서명본·결과물과 서명 전 버전":"지금까지 진행한 서류와 현재 최종본")+'</span></div><span class="pct">보기 ›</span></a>';
- h+='<a class="item" href="#lib-'+esc(lk)+'"><div><b>📚 같은 유형 샘플·업무 가이드</b><span class="small">'+esc(libTitle(lk))+'</span></div><span class="pct">›</span></a>';
- if(!dc)h+='<h3>최종 문서·주요 문서 ('+fin.length+')</h3>'+(fin.length?fin.map(function(f){return isUrl(f.url)?'<a class="item" href="'+esc(f.url)+'" target="_blank" rel="noopener"><div><b>📄 '+esc(f.name)+'</b><span class="small">'+esc([f.kind,f.date].filter(Boolean).join(" · "))+'</span></div><span class="pct">열기 ›</span></a>':''}).join(""):'<p class="note">아직 확정된 문서가 없습니다.</p>');
- if((s.unverified||[]).length)h+='<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">확인필요 ('+s.unverified.length+')</summary><ul class="plain">'+s.unverified.map(function(u){return '<li>'+esc(u)+'</li>'}).join("")+'</ul></details>';
- if(tl.length)h+='<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">진행 기록 ('+tl.length+')</summary><ul class="tl">'+tl.map(function(x){return '<li><b>'+esc(x.date)+'</b>'+(isUrl(x.src)?'<a href="'+esc(x.src)+'" target="_blank" rel="noopener">'+esc(x.text)+'</a>':esc(x.text))+'</li>'}).join("")+'</ul></details>';
- if((s.links||[]).length)h+='<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">관리 문서 (기록부·인계 메모)</summary>'+s.links.map(function(l){return isUrl(l.url)?'<a class="item" href="'+esc(l.url)+'" target="_blank" rel="noopener"><div><b>'+esc(l.name)+'</b></div><span class="pct">열기 ›</span></a>':''}).join("")+'</details>';
- el.innerHTML=h+'</div>';
+ var h="";BANDS.forEach(function(b){var g=td.filter(function(t){return dueBand(t.due)===b[0]});if(!g.length)return;h+='<div class="gh '+b[2]+'"><b>'+b[1]+'</b><span class="small">'+g.length+'</span></div>'+g.map(function(t){return stTodo(t,cs,false)}).join("")});
+ $("k-todo").innerHTML=(h||'<p class="note">정리된 남은 일이 없습니다.</p>')+syncNote(s);
+ var fin=s.finals||[];
+ var g='<div class="stbox"><h3>현재 상황</h3><p class="stage">'+esc(s.stage||"")+'</p>'+(s.summary?'<p style="margin-top:6px;font-size:.93rem">'+esc(s.summary)+'</p>':'')+syncNote(s)+'</div>';
+ if(fk.length)g+='<div class="stbox"><h3>확인된 기본 사항</h3><ul class="plain">'+fk.map(function(k){return '<li><b>'+esc(k)+'</b> '+esc(facts[k])+'</li>'}).join("")+'</ul></div>';
+ if(tl.length)g+='<div class="stbox"><h3>진행 기록 ('+tl.length+')</h3><ul class="tl">'+tl.map(function(x){return '<li><b>'+esc(x.date)+'</b>'+(isUrl(x.src)?'<a href="'+esc(x.src)+'" target="_blank" rel="noopener">'+esc(x.text)+'</a>':esc(x.text))+'</li>'}).join("")+'</ul></div>';
+ if(!(s.documents||[]).length&&fin.length)g+='<div class="stbox"><h3>최종 문서·주요 문서 ('+fin.length+')</h3>'+fin.map(function(f){return isUrl(f.url)?'<a class="item" href="'+esc(f.url)+'" target="_blank" rel="noopener"><div><b>📄 '+esc(f.name)+'</b><span class="small">'+esc([f.kind,f.date].filter(Boolean).join(" · "))+'</span></div><span class="pct">열기 ›</span></a>':''}).join("")+'</div>';
+ if((s.links||[]).length)g+='<div class="stbox"><h3>관리 문서 (기록부·인계 메모)</h3>'+s.links.map(function(l){return isUrl(l.url)?'<a class="item" href="'+esc(l.url)+'" target="_blank" rel="noopener"><div><b>'+esc(l.name)+'</b></div><span class="pct">열기 ›</span></a>':''}).join("")+'</div>';
+ $("k-status").innerHTML=g;
+ var u=s.unverified||[];
+ $("k-chk").innerHTML=u.length?'<div class="stbox"><h3>드라이브 정리 중 확인필요 ('+u.length+')</h3><ul class="plain">'+u.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul></div>':'<p class="note">드라이브 정리에서 나온 확인필요 사항이 없습니다.</p>';
+}
+function caseHero(cs){
+ var s=stOf(cs), pr=progressOf(cs), pct=pctOf(pr), td=openTodos(s).slice().sort(byDue), nx=td[0];
+ var dv=driveUrl(cs.drive), lt=ltOf(cs);
+ return '<div class="hero"><div class="top2"><div class="nm">'+esc(cs.name||"(이름 없음)")+'</div><div class="lk">'+(dv?'<a href="'+esc(dv)+'" target="_blank" rel="noopener" aria-label="드라이브 사건 폴더">📁</a>':'')+(lt?'<a href="'+esc(LT.app)+'" target="_blank" rel="noopener" aria-label="리걸트랙">⚖️</a>':'')+'</div></div>'
+  +'<p class="small" style="margin-top:2px">'+esc((cs.client?cs.client+" · ":"")+trackTitle(cs.track)+(cs.status==="done"?" · 완료":""))+'</p>'
+  +(s&&s.stage?'<a class="stage clamp2" href="#case-'+esc(cs.id)+'/log" style="display:-webkit-box;font-size:.9rem;text-decoration:none">'+esc(s.stage)+'</a>':'')
+  +(pr.total?'<div class="prog" style="margin-top:8px"><i style="width:'+pct+'%"></i></div><p class="small" style="margin-top:2px">절차 '+pr.done+'/'+pr.total+' 완료 ('+pct+'%)</p>':'')
+  +(nx?'<a class="nx" href="#case-'+esc(cs.id)+'/todo"><b>▶ 다음</b><span class="clamp2">'+esc(nx.text)+'</span>'+(nx.due?dueTag(nx.due):'')+'</a>':'')+'</div>';
+}
+function caseCards(cs,c,p){
+ var s=stOf(cs)||{}, td=openTodos(s), over=td.filter(function(t){return dueBand(t.due)==="over"}).length, wk=td.filter(function(t){return dueBand(t.due)==="week"}).length;
+ var tl=(s.timeline||[]).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
+ var nChk=(s.unverified||[]).length+(c?warnings(c).length:0), dc=(s.documents||[]).length, pr=progressOf(cs), b="#case-"+esc(cs.id)+"/";
+ var cc=function(h,k,big,sub,col){return card(h,k,big,sub,col).replace('class="card"','class="card sm"')};
+ return cc(b+"todo","✅ 할 일",td.length+"건",over?"기한 지남 "+over:wk?"이번 주 기한 "+wk:"기한 임박 없음",over?"--seal":wk?"--cn":"--kr")
+  +cc("#files-"+esc(cs.id),"📁 서류 목록",dc+"건",cs.status==="done"?"최종 서명본·결과물":"현재 최종본·이전 버전","--cn")
+  +cc(b+"log","🕑 상황·기록",tl.length+"건",tl[0]?"최근 "+md(tl[0].date):"진행 기록","--ink2")
+  +cc(b+"check","⚠ 확인필요",nChk+"건","확정 전 고객 안내 금지",nChk?"--seal":"--ink2")
+  +cc(b+"make","📝 문서 만들기","5종","자료요청서·서명서류·보고","--kr")
+  +cc(b+"info","ℹ 기본 정보","보기","사건 정보·드라이브·리걸트랙","--ok")
+  +(T&&c?cc(b+"rules","🧭 절차·비용",pr.total?pr.done+"/"+pr.total:"보기","절차·서류·비용·기관","--cn"):"")
+  +cc("#lib-"+esc(libKey(cs)),"📚 샘플·가이드","보기",libTitle(libKey(cs)),"--ink2");
+}
+function showSec(cs){
+ [].forEach.call(document.querySelectorAll("#v-case [data-sec]"),function(el){el.classList.toggle("on",el.dataset.sec===CSEC)});
+ var sub=CSEC!=="dash";
+ $("k-back").href=sub?"#case-"+cs.id:"#cases";$("k-back").textContent=sub?"‹ "+shortName(cs.name):"‹ 사건";
+ $("k-title").textContent=sub?CSECS[CSEC]||"":"사건";
 }
 /* ---------- 서류 목록 ----------
    status.json 사건별 documents: [{group,name,status,final:{name,url,date},versions:[{name,url,date,label}],sample_ok,caution}]
@@ -930,18 +1083,6 @@ function renderLib(){
  if((t.cautions||[]).length)h+='<details class="grp" style="margin-top:8px"><summary><span>⚠ 주의</span><span class="small">'+t.cautions.length+'</span></summary><ul class="plain">'+t.cautions.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul></details>';
  $("lt-body").innerHTML=h;
 }
-function renderStatusHome(){
- var el=$("m-status");if(!el)return;
- var act=liveCases().filter(function(x){var s=stOf(x);return s&&(x.status!=="done"||openTodos(s).length)});
- if(!act.length){el.innerHTML="";return}
- var all=[];act.forEach(function(cs){openTodos(stOf(cs)).forEach(function(t){all.push([t,cs])})});
- all.sort(function(a,b){return byDue(a[0],b[0])});
- var t=today(),soon=all.filter(function(x){return x[0].due}).slice(0,8),rest=all.length-soon.length;
- el.innerHTML='<h3 style="margin-top:22px">사건별 현재 상황</h3>'+act.map(function(cs){var s=stOf(cs),n=openTodos(s).length;return '<a class="item" href="#case-'+esc(cs.id)+'"><div><b>'+esc(cs.name)+'</b><span class="small">'+esc(cs.status==="done"?"✅ 완료 · 남은 정리":(s.stage||""))+'</span></div><span class="pct">할 일 '+n+' ›</span></a>'}).join("")
-  +'<h3 style="margin-top:22px">기한 있는 할 일</h3>'+(soon.length?soon.map(function(x){return stTodo(x[0],x[1],true)}).join(""):'<p class="note">기한이 정해진 할 일이 없습니다.</p>')
-  +(rest>0?'<p class="small" style="margin-top:6px">기한 없는 할 일 '+rest+'건은 사건 화면에 있습니다.</p>':'')
-  +(ST.updated?'<p class="small" style="margin-top:6px">드라이브 진행 현황 반영: '+esc(String(ST.updated).slice(0,16).replace("T"," "))+'</p>':'');
-}
 function shInput(Tt){var r=null;(Tt?Tt.inputs.inputs:[]).forEach(function(i){if(i.key==="shareholder_type")r=i});return r}
 function renderNew(){
  $("n-dir").innerHTML=dirs().map(function(d){return '<button type="button" class="card dir" data-ndir="'+esc(d.id)+'" style="--c:var('+(NEW.dir===d.id?'--kr':'--ink2')+')'+(NEW.dir&&NEW.dir!==d.id?';opacity:.6':'')+'" aria-pressed="'+(NEW.dir===d.id)+'"><span class="k">'+esc(d.label)+'</span><span class="s">'+esc(d.desc)+'</span></button>'}).join("");
@@ -959,12 +1100,14 @@ function addDays(n){var d=new Date();d.setDate(d.getDate()+n);return d.getFullYe
 function renderCaseDash(c,p){
  var cs=curCase();if(!cs)return;
  var pr=progressOf(cs), pct=pctOf(pr);
- $("k-head").innerHTML='<a class="case" href="#input" style="margin-top:8px"><div class="top"><b>'+esc(cs.name||"(이름 없음)")+'</b><span>기본 정보 ›</span></div>'
-  +'<p class="small" style="margin-top:4px">'+esc((cs.client?cs.client+" · ":"")+trackTitle(cs.track)+(cs.status==="done"?" · 완료":""))+'</p>'
-  +(T?chipsHtml():'')+'<div class="prog"><i style="width:'+pct+'%"></i></div><p class="small" style="margin-top:4px">절차 '+pr.done+'/'+pr.total+' 완료 ('+pct+'%)</p></a>';
+ $("k-head").innerHTML=caseHero(cs);
+ $("k-cards").innerHTML=caseCards(cs,c,p);
+ $("k-info").innerHTML='<a class="case" href="#input" style="margin-top:8px"><div class="top"><b>설립 유형과 기본 정보</b><span>고치기 ›</span></div><p class="small" style="margin-top:4px">'+esc(trackTitle(cs.track))+'</p>'+(T?chipsHtml():'')+'</a>';
+ showSec(cs);
  var dv=driveUrl(cs.drive);
  $("k-drive").innerHTML=dv?'<a class="act" href="'+esc(dv)+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:10px">📁 드라이브 사건 폴더 열기</a>':'<p class="hint" style="margin-top:8px">드라이브 사건 폴더 링크가 아직 없습니다. 아래 사건 정보에 넣어 주세요.</p>';
  $("k-next").innerHTML=pr.next.length?todoHtml(cs,pr.next.slice(0,3),false,"#proc"):'<p class="note">남은 절차가 없습니다.</p>';
+ $("k-warns").innerHTML=c?warnings(c).map(function(x){return '<p class="warn">'+esc(x)+'</p>'}).join(""):"";
  $("k-grid").innerHTML=T&&c?cardsHtml(c,p,cs):"";
  [["name","k-name"],["client","k-client"],["memo","k-memo"],["drive","k-drive-in"]].forEach(function(f){var el=$(f[1]);if(document.activeElement!==el)el.value=cs[f[0]]||""});
  [["client_cn","r-cn"],["client_short","r-short"],["reply_by","r-due"],["alt_ko","r-alt-ko"],["alt_zh","r-alt-zh"]].forEach(function(f){var el=$(f[1]);if(document.activeElement!==el)el.value=cs[f[0]]||""});
@@ -990,6 +1133,8 @@ function renderOut(){
 }
 function render(){
  renderTrack();renderMain();renderCases();renderNew();
+ if(location.hash==="#todo")renderTodo();
+ if(/^#find/.test(location.hash))renderFind();
  var fh=/^#files-(.+)$/.exec(location.hash);if(fh){var fc=findCase(decodeURIComponent(fh[1]));if(fc)renderFiles(fc)}
  if(/^#lib/.test(location.hash))renderLib();
  if(!T){if(CUR)renderCaseDash(null,null);else renderGuide();return}
@@ -999,7 +1144,7 @@ function render(){
 /* ---------- 화면 전환 ----------
    주소 끝(#home, #case-사건ID, #doc ...)으로 화면을 바꾼다. iPhone에서 뒤로 밀기도 그대로 작동한다.
    절차·서류 등 아래 화면은 지금 보고 있는 사건(없으면 가이드)의 값으로 그린다. */
-var VIEWS=["home","cases","new","case","guide","more","input","proc","doc","ag","cost","chk","files","lib","libt"];
+var VIEWS=["home","cases","new","case","guide","more","input","proc","doc","ag","cost","chk","files","lib","libt","todo","find"];
 var SUBS=["input","proc","doc","ag","cost","chk"];
 function showView(){
  var v=location.hash.slice(1), lm=/^lt-(.+)$/.exec(v);
@@ -1007,23 +1152,27 @@ function showView(){
  var fm=/^files-(.+)$/.exec(v),tm=/^lib-(.+)$/.exec(v);
  if(fm){var fc=findCase(decodeURIComponent(fm[1]));if(fc){renderFiles(fc);v="files"}else v="cases"}
  else if(tm){LB.cur=decodeURIComponent(tm[1]);v="libt"}
- var m=/^case-(.+)$/.exec(v);
- if(m){var cs=findCase(m[1]);if(cs){enterCase(cs);v="case"}else v="cases"}
+ var qm=/^find(?:-(doc|lesson))?$/.exec(v);if(qm){FIND=qm[1]||"main";v="find"}
+ var m=/^case-([^\/]+)(?:\/(\w+))?$/.exec(v);
+ if(m){var cs=findCase(m[1]);CSEC=m[2]&&CSECS[m[2]]?m[2]:"dash";if(cs){enterCase(cs);v="case"}else v="cases"}
  else if(v==="guide")enterGuide();
  if(VIEWS.indexOf(v)<0)v="home";
  if(v==="case"&&!curCase())v="cases";
  if(SUBS.indexOf(v)>0&&!T)v=CUR?"case":"guide";
  safe(render);
  VIEWS.forEach(function(x){$("v-"+x).className="view"+(x===v?" on":"")});
- var nav=SUBS.indexOf(v)>=0?(CUR?"cases":"guide"):v==="case"?"cases":v;
+ var nav=SUBS.indexOf(v)>=0?(CUR?"cases":"find"):v==="case"?"cases":v==="guide"?"find":v==="todo"?"home":v;
  [].forEach.call(document.querySelectorAll(".tabbar a"),function(a){if(a.dataset.view===nav)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  [].forEach.call(document.querySelectorAll("[data-ctx]"),function(a){
-  a.href=CUR?"#case-"+CUR:"#guide";
-  if(a.classList.contains("back"))a.textContent=a.textContent.indexOf("완료")>=0?"‹ 완료":(CUR?"‹ 사건":"‹ 가이드");
+  var inp=!!a.closest("#v-input");
+  a.href=CUR?"#case-"+CUR+(inp?"/info":"/rules"):"#guide";
+  if(a.classList.contains("back"))a.textContent=inp?"‹ 완료":(CUR?"‹ 안내":"‹ 가이드");
  });
  if(v==="more")renderMore();
  if(v==="lib"||v==="libt"){renderLib();lbLoad()}
- if(v==="files"||v==="lib"||v==="libt"){var nv=v==="files"?"cases":"home";[].forEach.call(document.querySelectorAll(".tabbar a"),function(a){if(a.dataset.view===nav)a.removeAttribute("aria-current");if(a.dataset.view===nv)a.setAttribute("aria-current","page")})}
+ if(v==="find"){renderFind();lbLoad()}
+ if(v==="todo")renderTodo();
+ if(v==="files"||v==="lib"||v==="libt"){var nv=v==="files"?"cases":"find";[].forEach.call(document.querySelectorAll(".tabbar a"),function(a){if(a.dataset.view===nav)a.removeAttribute("aria-current");if(a.dataset.view===nv)a.setAttribute("aria-current","page")})}
  window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",showView);
@@ -1655,6 +1804,8 @@ function importCase(j,dry){
 function copyMsg(t){[].forEach.call(document.querySelectorAll(".copy-msg"),function(el){el.textContent=t})}
 document.addEventListener("click",function(e){
  var cf=e.target.closest("[data-setcf]");if(cf){CF=cf.dataset.setcf}
+ var tb=e.target.closest("[data-tband]");if(tb){TF={who:"",cs:"",band:tb.dataset.tband}}
+ else if(e.target.closest('a[href="#todo"]'))TF.band="";
  if(e.target.closest("[data-openrep]"))setTimeout(function(){$("g-box").open=true;$("g-box").scrollIntoView()},50);
  var b=e.target.closest("button");if(!b||!D)return;
  var cs=curCase();
@@ -1673,6 +1824,9 @@ document.addEventListener("click",function(e){
   touch(cs);safe(render);
  }
  else if(b.dataset.cfilter){CF=b.dataset.cfilter;renderCases()}
+ else if(b.dataset.tfw!==undefined){TF.who=b.dataset.tfw;renderTodo()}
+ else if(b.dataset.tfc!==undefined){TF.cs=b.dataset.tfc;renderTodo()}
+ else if(b.dataset.tfb!==undefined){TF.band="";renderTodo()}
  else if(b.dataset.ndir){NEW.dir=b.dataset.ndir;NEW.track=null;NEW.sh=null;var tt=tracksAt((dirs().filter(function(x){return x.id===NEW.dir})[0]||{}).where).filter(function(t){return t.ready&&D.data[t.id]});if(tt.length===1)NEW.track=tt[0].id;renderNew()}
  else if(b.dataset.ntrack){NEW.track=b.dataset.ntrack;NEW.sh=null;renderNew()}
  else if(b.dataset.nsh){NEW.sh=b.dataset.nsh;renderNew();$("n-name").focus()}
@@ -1788,6 +1942,7 @@ document.addEventListener("input",function(e){
  var el=e.target, cs=curCase();
  if(!el.dataset||!D)return;
  if(el.id==="q"){renderCases();return}
+ if(el.id==="fq"){renderFind();return}
  if(el.dataset.fee){FEE[el.dataset.fee]=el.value;if(cs)touch(cs);return}
  if(el.dataset.pf&&cs&&cs.pdraft){
   var path=el.dataset.pf.split(".");
